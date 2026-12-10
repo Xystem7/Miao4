@@ -425,7 +425,13 @@ function renderPlayers() {
     if (p.skipped) tags += '⏭跳数<br>';
     if (p.frozen) tags += '❄跳功<br>';
     if (p.excited) tags += '✨双数<br>';
-    d.innerHTML = `<div class="ico">${p.icon}</div><div class="nm">${p.name}${p.id===myId?'':' '}</div><div style="color:#888">手牌${p.handCount}</div><div class="tags">${tags}</div>`;
+    d.innerHTML = `
+      <div class="ico">${p.icon}</div>
+      <div class="nm">${p.name}${p.id===myId?'':' '}</div>
+      <div style="color:#ffd479; font-weight:bold; font-size:12px; margin:2px 0;">${p.score} 分</div>
+      <div style="color:#888; font-size:11px;">手牌 ${p.handCount}</div>
+      <div class="tags">${tags}</div>`;
+      
     if (targets && targets.type === 'players' && targets.players.includes(p.id)) {
       d.onclick = () => sendFuncAction({ playerId: p.id });
     }
@@ -458,11 +464,15 @@ function renderGrid() {
     
     if (cell.card) {
       const owner = st.players.find(p => p.id === cell.card.playedBy);
-      d.innerHTML = `<div class="card-in c-${cell.card.color}">
-        <span class="num-big">${cell.card.number}</span>
+      d.innerHTML = `<div class="card-in c-${cell.card.color}" style="position: relative;">
+        <span style="font-size: 22px; font-weight: bold;">${cell.card.number}</span>
+        
+        <!-- 缩小喵的原始数字显示 -->
         ${cell.card.originalNumber !== cell.card.number
-          ? `<span class="orig">${cell.card.originalNumber}</span>` : ''}
-        ${owner ? `<span class="owner-icon">${owner.icon}</span>` : ''}
+          ? `<span style="position:absolute; top:2px; left:4px; font-size:10px; opacity:0.6; text-decoration:line-through;">${cell.card.originalNumber}</span>` : ''}
+          
+        <!-- 玩家图标强制放在右下角，带阴影确保清晰可见 -->
+        ${owner ? `<span style="position:absolute; bottom:2px; right:4px; font-size:18px; line-height:1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.8));">${owner.icon}</span>` : ''}
       </div>`;
     }
     
@@ -570,21 +580,14 @@ function renderPendingModal() {
   const modal = $('#modal');
   const pd = st.pending;
   
-  // 如果游戏结束或者没有挂起的弃牌请求，隐藏弹窗
-  if (st.state === 'ended' || !pd || pd.playerId !== myId || pd.type !== 'discard') {
-    if (modal.dataset.mode === 'discard') { 
-      modal.classList.add('hidden'); 
-      modal.dataset.mode = ''; 
-    }
+  // 无弃牌状态，直接隐藏
+  if (!pd || pd.playerId !== myId || pd.type !== 'discard') {
+    modal.classList.add('hidden');
     return;
   }
   
-  // 如果已经渲染过，直接返回避免闪烁
-  if (modal.dataset.mode === 'discard' && !modal.classList.contains('hidden')) return;
-
-  modal.dataset.mode = 'discard';
   modal.classList.remove('hidden');
-  modal.innerHTML = `<div class="box">
+  modal.innerHTML = `<div class="box" style="z-index: 9999; position: relative;">
     <h2>${pd.mode === 'self' ? '请选择弃掉一张手牌' : '请从对方手牌中弃掉一张'}</h2>
     <div class="opts"></div>
   </div>`;
@@ -593,6 +596,8 @@ function renderPendingModal() {
   pd.options.forEach(c => {
     const d = document.createElement('div');
     d.className = 'hcard';
+    d.style.cursor = 'pointer';
+    
     if (c.type === 'number') {
       d.classList.add('c-' + c.color);
       d.innerHTML = `<span class="big">${c.number}</span><span class="small">${c.color}</span>`;
@@ -600,8 +605,13 @@ function renderPendingModal() {
       d.classList.add('func');
       d.textContent = FUNC_NAME[c.funcType];
     }
+    
+    // 点击事件
     d.onclick = () => {
-      // 点击后：发送给服务端。不立刻隐藏弹窗，等服务端广播新状态（st.pending 变为 null）后自动隐藏
+      // 防止玩家狂点导致多次发送请求
+      if (d.dataset.clicked) return;
+      d.dataset.clicked = "1";
+      d.style.opacity = '0.5'; // 视觉反馈
       socket.emit('action', { type: 'chooseDiscard', cardId: c.id });
     };
     opts.appendChild(d);

@@ -177,6 +177,17 @@ class GameEngine {
     return false;
   }
 
+   getScores() {
+    const scores = {};
+    this.players.forEach(p => scores[p.id] = 0);
+    for (const cell of this.grid) {
+      if (cell.card && cell.card.color === cell.color) {
+        scores[cell.card.playedBy] += cell.card.number * 2;
+      }
+    }
+    return scores;
+  }
+
   _endGame() {
     this.state = 'ended';
     this.phase = 'ended';
@@ -442,7 +453,7 @@ class GameEngine {
         discardedName = card.type === 'number' ? `${card.number}${COLOR_NAME[card.color]}` : FUNC[card.funcType].name;
         this._log(`${p.name} 查看了 ${t.name} 的手牌，并弃掉了【${discardedName}】`);
       } else {
-        throw new Error('该玩家手牌中没有这张牌，可能已被其他效果丢弃');
+        throw new Error('目标玩家没有这张手牌，可能已被丢弃');
       }
     }
     this.pending = null;
@@ -470,6 +481,7 @@ class GameEngine {
         id: p.id, name: p.name, icon: p.icon, seat: p.seat,
         handCount: p.hand.length, skipped: p.skipped, frozen: p.frozen, excited: p.excited,
         hand: p.id === playerId ? p.hand : null,
+        score: currentScores[p.id] || 0  // 【新增】实时分数
       })),
       numberDeckCount: this.numberDeck.length,
       funcDeckCount: this.funcDeck.length,
