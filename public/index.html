@@ -60,14 +60,10 @@
   #game .top {
     display: flex; justify-content: space-between; align-items: center;
     padding: 10px 12px; background: #262a38; border-radius: 10px;
-    font-size: 15px; margin-bottom: 8px; gap: 8px; /* 改这里：调大了字体和间距 */
+    font-size: 15px; margin-bottom: 8px; gap: 8px;
   }
   #turnInfo { font-weight: bold; }
-  #phaseInfo { 
-    font-size: 17px; /* 专门为阶段提示调大字体 */
-    font-weight: bold; 
-    color: #ffd479; 
-  }
+  #phaseInfo { font-size: 17px; font-weight: bold; color: #ffd479; }
   #game .top .info { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .players-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
   .pc {
@@ -105,25 +101,17 @@
   .cell.c-brown { background: #3a2c20; box-shadow: inset 0 0 0 2px #b07d5a; }
   .cell.targetable { cursor: pointer; outline: 2px dashed #ffd479; outline-offset: -4px; }
   .cell.targetable:active { transform: scale(0.95); }
+  
   .card-in { 
-    position: relative; /* 确保绝对定位生效 */
+    position: relative;
     width: 82%; height: 82%; border-radius: 6px;
     display: flex; align-items: center; justify-content: center;
     font-weight: bold; font-size: 18px;
   }
-  /* ... 原有的颜色类保持不变 ... */
-  
-  /* 新增/替换：数字与原始数字样式 */
-  .card-in .num-big { font-size: 20px; line-height: 1; margin-top: -4px; }
-  .card-in .orig { position: absolute; top: 2px; right: 3px; font-size: 10px; opacity: 0.6; text-decoration: line-through; }
-  /* 新增：玩家图标样式 */
-  .card-in .owner-icon { position: absolute; bottom: 0px; left: 2px; font-size: 15px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.8)); z-index: 10; }
   .card-in.c-pink  { background: #ff8fb1; color: #1c1f2a; }
   .card-in.c-blue  { background: #6cb6ff; color: #1c1f2a; }
   .card-in.c-green { background: #7ed957; color: #1c1f2a; }
   .card-in.c-brown { background: #b07d5a; color: #fff; }
-  .card-in .orig { position: absolute; top: 1px; right: 3px; font-size: 9px; opacity: 0.6; text-decoration: line-through; }
-  .card-in .owner-icon { position: absolute; bottom: 1px; left: 3px; font-size: 12px; filter: drop-shadow(0px 1px 1px rgba(0,0,0,0.5)); }
 
   .actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
   .actions button { padding: 10px 16px; border-radius: 10px; background: #3a4058; color: #eee; font-size: 13px; }
@@ -151,7 +139,6 @@
   }
   .log div { padding: 1px 0; }
 
-  /* 否决条 */
   #vetoBar {
     position: fixed; left: 8px; right: 8px; bottom: 8px;
     background: #4a1f3d; border: 2px solid #ff8fb1; border-radius: 14px;
@@ -161,7 +148,6 @@
   #vetoBar button { padding: 8px 12px; border-radius: 8px; background: #ff8fb1; color: #1c1f2a; font-weight: bold; font-size: 13px; }
   #vetoBar button.ghost { background: #3a4058; color: #eee; }
 
-  /* 弹窗 */
   #modal {
     position: fixed; inset: 0; background: rgba(0,0,0,0.7);
     display: flex; align-items: center; justify-content: center;
@@ -172,7 +158,6 @@
   #modal .opts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; justify-content: center; }
   #modal .btn-close { display: block; margin: 16px auto 0; padding: 10px 24px; background: #ff8fb1; color: #1c1f2a; border-radius: 10px; font-weight: bold; }
 
-  /* Toast */
   #toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     background: #d9534f; color: #fff; padding: 10px 16px; border-radius: 10px;
@@ -184,7 +169,6 @@
 </head>
 <body>
 
-<!-- 欢迎页 -->
 <div id="welcome" class="page">
   <div class="card">
     <h1>🐱 喵喵牌 · 四人版</h1>
@@ -205,7 +189,6 @@
   </div>
 </div>
 
-<!-- 房间等待页 -->
 <div id="lobby" class="page hidden">
   <div class="room-header">
     <p style="color:#888;font-size:13px">房间号</p>
@@ -217,7 +200,6 @@
   <p style="text-align:center;color:#666;font-size:12px;margin-top:12px">将房间号发给朋友，最多4人</p>
 </div>
 
-<!-- 游戏页 -->
 <div id="game" class="page hidden">
   <div class="top">
     <span class="info" id="turnInfo"></span>
@@ -234,13 +216,8 @@
   </details>
 </div>
 
-<!-- 否决响应条 -->
 <div id="vetoBar" class="hidden"></div>
-
-<!-- 弹窗 -->
 <div id="modal" class="hidden"></div>
-
-<!-- Toast -->
 <div id="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -269,7 +246,6 @@ const toast = (m) => {
   t._timer = setTimeout(() => t.classList.remove('show'), 2200);
 };
 
-/* ===== 欢迎页：图标选择 ===== */
 const iconGrid = $('#iconGrid');
 let chosenIcon = null;
 ICONS.forEach(ico => {
@@ -298,7 +274,6 @@ $('#joinBtn').onclick = () => {
   socket.emit('join', { name, roomId, icon: chosenIcon });
 };
 
-/* ===== Socket 事件 ===== */
 socket.on('joined', ({ playerId, roomId }) => {
   myId = playerId; myRoom = roomId;
   $('#roomCode').textContent = roomId;
@@ -331,7 +306,6 @@ socket.on('state', (data) => {
 });
 $('#startBtn').onclick = () => socket.emit('start');
 
-/* ===== 房间座位 ===== */
 function renderSeats(data) {
   const box = $('#seats');
   box.innerHTML = '';
@@ -351,7 +325,6 @@ function renderSeats(data) {
   });
 }
 
-/* ===== 游戏渲染 ===== */
 function renderGame() {
   if (!st) return;
   const me = st.players.find(p => p.id === myId);
@@ -425,13 +398,14 @@ function renderPlayers() {
     if (p.skipped) tags += '⏭跳数<br>';
     if (p.frozen) tags += '❄跳功<br>';
     if (p.excited) tags += '✨双数<br>';
+
+    // 【修改】分数和手牌数合并显示
     d.innerHTML = `
       <div class="ico">${p.icon}</div>
       <div class="nm">${p.name}${p.id===myId?'':' '}</div>
-      <div style="color:#ffd479; font-weight:bold; font-size:12px; margin:2px 0;">${p.score} 分</div>
-      <div style="color:#888; font-size:11px;">手牌 ${p.handCount}</div>
+      <div style="color:#ffd479; font-weight:bold; font-size:12px; margin:2px 0;">${p.score}分 - 手牌${p.handCount}</div>
       <div class="tags">${tags}</div>`;
-      
+
     if (targets && targets.type === 'players' && targets.players.includes(p.id)) {
       d.onclick = () => sendFuncAction({ playerId: p.id });
     }
@@ -464,15 +438,14 @@ function renderGrid() {
     
     if (cell.card) {
       const owner = st.players.find(p => p.id === cell.card.playedBy);
+      // 【修改】玩家归属改为直接用黑底白字的昵称显示在右下角
       d.innerHTML = `<div class="card-in c-${cell.card.color}" style="position: relative;">
         <span style="font-size: 22px; font-weight: bold;">${cell.card.number}</span>
         
-        <!-- 缩小喵的原始数字显示 -->
         ${cell.card.originalNumber !== cell.card.number
           ? `<span style="position:absolute; top:2px; left:4px; font-size:10px; opacity:0.6; text-decoration:line-through;">${cell.card.originalNumber}</span>` : ''}
           
-        <!-- 玩家图标强制放在右下角，带阴影确保清晰可见 -->
-        ${owner ? `<span style="position:absolute; bottom:2px; right:4px; font-size:18px; line-height:1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.8));">${owner.icon}</span>` : ''}
+        ${owner ? `<span style="position:absolute; bottom:2px; right:2px; font-size:9px; background:rgba(0,0,0,0.6); color:#fff; padding:1px 3px; border-radius:4px; line-height:1.2; z-index:20;">${owner.name.slice(0,2)}</span>` : ''}
       </div>`;
     }
     
@@ -580,12 +553,20 @@ function renderPendingModal() {
   const modal = $('#modal');
   const pd = st.pending;
   
-  // 无弃牌状态，直接隐藏
+  // 没有弃牌状态，直接隐藏并清空
   if (!pd || pd.playerId !== myId || pd.type !== 'discard') {
-    modal.classList.add('hidden');
+    if (modal.dataset.mode === 'discard') {
+      modal.classList.add('hidden');
+      modal.dataset.mode = '';
+      modal.innerHTML = '';
+    }
     return;
   }
   
+  // 如果已经生成了弃牌弹窗，且未关闭，则不重新渲染
+  if (modal.dataset.mode === 'discard' && !modal.classList.contains('hidden')) return;
+
+  modal.dataset.mode = 'discard';
   modal.classList.remove('hidden');
   modal.innerHTML = `<div class="box" style="z-index: 9999; position: relative;">
     <h2>${pd.mode === 'self' ? '请选择弃掉一张手牌' : '请从对方手牌中弃掉一张'}</h2>
@@ -606,12 +587,8 @@ function renderPendingModal() {
       d.textContent = FUNC_NAME[c.funcType];
     }
     
-    // 点击事件
     d.onclick = () => {
-      // 防止玩家狂点导致多次发送请求
-      if (d.dataset.clicked) return;
-      d.dataset.clicked = "1";
-      d.style.opacity = '0.5'; // 视觉反馈
+      // 【修改】移除复杂的防连点拦截。点击后直接请求服务端，服务端处理成功后状态会刷新，此时这个弹窗会被最上面的 if 逻辑自动隐藏
       socket.emit('action', { type: 'chooseDiscard', cardId: c.id });
     };
     opts.appendChild(d);

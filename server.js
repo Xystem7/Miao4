@@ -177,7 +177,7 @@ class GameEngine {
     return false;
   }
 
-   getScores() {
+  getScores() {
     const scores = {};
     this.players.forEach(p => scores[p.id] = 0);
     for (const cell of this.grid) {
@@ -191,15 +191,9 @@ class GameEngine {
   _endGame() {
     this.state = 'ended';
     this.phase = 'ended';
-    const scores = {};
-    for (const p of this.players) scores[p.id] = 0;
-    for (const cell of this.grid) {
-      if (!cell.card) continue;
-      if (cell.card.color === cell.color) scores[cell.card.playedBy] += cell.card.number * 2;
-    }
-    this.finalScores = scores;
+    this.finalScores = this.getScores();
     this._log('🏁 游戏结束！');
-    for (const p of this.players) this._log(`${p.name}：${scores[p.id]} 分`);
+    for (const p of this.players) this._log(`${p.name}：${this.finalScores[p.id]} 分`);
   }
 
   handleAction(playerId, action) {
@@ -287,23 +281,23 @@ class GameEngine {
   _openResponse() {
     const top = this.effectStack[this.effectStack.length - 1];
     
-    // 检查除当前操作者外，其他玩家是否持有【否决喵】
-    const othersHaveVeto = this.players.some(p => 
+    // 严格筛选出：【除当前打出功能牌的玩家外】且【手牌中有否决喵】的其他玩家
+    const eligibleResponders = this.players.filter(p => 
       p.id !== top.playerId && 
       p.hand.some(c => c.type === 'func' && c.funcType === 'veto')
     );
 
-    // 如果没有任何人有否决喵，直接结算，不进入响应阶段
-    if (!othersHaveVeto) {
+    // 如果没有任何人能响应，直接结算
+    if (eligibleResponders.length === 0) {
       this._resolveEffect();
       return;
     }
 
-    this._log('🛡️ 检测到场上有人持有否决喵，进入响应阶段');
+    this._log('🛡️ 检测到有人持有否决喵，进入响应阶段');
     this.responseWindow = {
       deadline: Date.now() + this.config.responseTimeout,
       passed: new Set(),
-      canRespond: this.players.filter(p => p.id !== top.playerId).map(p => p.id),
+      canRespond: eligibleResponders.map(p => p.id),
     };
     this.phase = 'respond';
   }
@@ -397,9 +391,13 @@ class GameEngine {
       }
       case 'peekDiscard': {
         const t = this._getPlayer(target.playerId);
-        const peeked = shuffle(t.hand).slice(0, 3);
-        this.pending = { type: 'discard', playerId, mode: 'peek', targetPlayerId: t.id, options: peeked.map(c => ({ ...c })) };
-        this._log(`${p.name} 查看了 ${t.name} 的 ${peeked.length} 张手牌`);
+        if (t && t.hand.length > 0) {
+          const peeked = shuffle(t.hand).slice(0, 3);
+          this.pending = { type: 'discard', playerId, mode: 'peek', targetPlayerId: t.id, options: peeked.map(c => ({ ...c })) };
+          this._log(`${p.name} 查看了 ${t.name} 的 ${peeked.length} 张手牌`);
+        } else {
+          this._log(`目标玩家没有手牌，过河拆喵无效果`);
+        }
         break;
       }
       case 'grabFromPile': {
@@ -445,7 +443,10 @@ class GameEngine {
       }
     } else {
       const t = this._getPlayer(pd.targetPlayerId);
-      if (!t) throw new Error('目标玩家已离线');
+      if (!t) {
+        this.pending = null;
+        throw new Error('目标玩家已离线');
+      }
       
       const i = t.hand.findIndex(c => c.id === action.cardId);
       if (i >= 0) {
@@ -453,6 +454,7 @@ class GameEngine {
         discardedName = card.type === 'number' ? `${card.number}${COLOR_NAME[card.color]}` : FUNC[card.funcType].name;
         this._log(`${p.name} 查看了 ${t.name} 的手牌，并弃掉了【${discardedName}】`);
       } else {
+        this.pending = null;
         throw new Error('目标玩家没有这张手牌，可能已被丢弃');
       }
     }
@@ -469,6 +471,7 @@ class GameEngine {
   }
 
   getViewFor(playerId) {
+    const currentScores = this.getScores(); // 【修复】计算当前分数
     const view = {
       state: this.state, phase: this.phase, turnNumber: this.turnNumber,
       currentPlayer: this._cur() ? this._cur().id : null,
@@ -481,7 +484,7 @@ class GameEngine {
         id: p.id, name: p.name, icon: p.icon, seat: p.seat,
         handCount: p.hand.length, skipped: p.skipped, frozen: p.frozen, excited: p.excited,
         hand: p.id === playerId ? p.hand : null,
-        score: currentScores[p.id] || 0  // 【新增】实时分数
+        score: currentScores[p.id] || 0 
       })),
       numberDeckCount: this.numberDeck.length,
       funcDeckCount: this.funcDeck.length,
@@ -529,9 +532,7 @@ io.on('connection', (socket) => {
     icon = ICONS.includes(icon) ? icon : ICONS[0];
 
     let room = rooms.get(roomId);
-    const ROOM_TIMEOUT = 2 * 60 * 60 * 1000; // 房间有效期 2 小时
-
-    // 【新增】：检查房间是否超时，或者游戏是否已结束。如果是，重置房间
+    const ROOM_TIMEOUT = 2 * 60 * 60 * 1000;
     if (room) {
       const isTimeout = Date.now() - room.createdAt > ROOM_TIMEOUT;
       const isEnded = room.engine && room.engine.state === 'ended';
@@ -548,8 +549,6 @@ io.on('connection', (socket) => {
     
     if (room.engine && room.engine.state === 'playing') return socket.emit('err', '游戏已开始，无法中途加入');
     if (room.players.length >= 4) return socket.emit('err', '房间已满（4人上限）');
-    // 注意：去掉了图标不能重复的限制，如果你朋友想用同样的图标也可以，把下面这行注释掉或删除
-    // if (room.players.some(p => p.icon === icon)) return socket.emit('err', '该图标已被占用，请换一个');
 
     const pid = 'u' + (++seq);
     room.players.push({ id: pid, name, icon, socketId: socket.id });
@@ -611,7 +610,6 @@ function broadcast(room) {
 setInterval(() => {
   for (const [id, room] of rooms.entries()) {
     if (room.engine && room.engine.tick()) broadcast(room);
-    // 如果房间没人，或者超时，就彻底清理
     if (room.players.length === 0 || Date.now() - room.createdAt > 2 * 60 * 60 * 1000) {
       rooms.delete(id);
     }
