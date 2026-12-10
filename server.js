@@ -173,20 +173,26 @@ class GameEngine {
   }
 
   _checkGameEnd() {
-    // 修复结束判定：只要全部填满，或者牌堆耗尽导致无法游戏，就结束
     if (this.grid.every(c => c.card)) { this._endGame(); return true; }
     return false;
   }
 
   getScores() {
     const scores = {};
-    // 初始化所有玩家为 0 分
     this.players.forEach(p => scores[p.id] = 0);
     for (const cell of this.grid) {
-      // 严格判断：格子有牌、颜色一致，且有归属玩家
-      if (cell.card && cell.card.color === cell.color && cell.card.playedBy) {
-        scores[cell.card.playedBy] = (scores[cell.card.playedBy] || 0) + (cell.card.number * 2);
-      }
+      if (!cell.card || !cell.card.playedBy) continue;
+      
+      let points = 0;
+      if (cell.color === null) {
+        // 无颜色格子：按原本数字计分
+        points = cell.card.number;
+      } else if (cell.card.color === cell.color) {
+        // 有色格子匹配：双倍计分
+        points = cell.card.number * 2;
+      } // 有色格子不匹配：得 0 分
+
+      scores[cell.card.playedBy] = (scores[cell.card.playedBy] || 0) + points;
     }
     return scores;
   }
