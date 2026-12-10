@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>🐱 喵喵牌</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #1c1f2a; color: #eee; min-height: 100vh;
+    overscroll-behavior: none; touch-action: manipulation;
+  }
+  .hidden { display: none !important; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  .page { max-width: 720px; margin: 0 auto; padding: 16px; }
+
+  /* 欢迎页 */
+  #welcome .card { background: #262a38; border-radius: 16px; padding: 20px; margin-top: 24px; }
+  #welcome h1 { font-size: 22px; text-align: center; margin-bottom: 6px; }
+  #welcome .sub { text-align: center; color: #888; font-size: 13px; margin-bottom: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: #aaa; margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: none;
+    background: #1c1f2a; color: #eee; font-size: 15px; outline: none;
+  }
+  .field input:focus { box-shadow: 0 0 0 2px #ff8fb1; }
+  .icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .icon-btn {
+    aspect-ratio: 1; font-size: 26px; background: #1c1f2a; border-radius: 10px;
+    border: 2px solid transparent;
+  }
+  .icon-btn.selected { border-color: #ff8fb1; background: #3a2530; }
+  .icon-btn:disabled { opacity: 0.3; }
+  .primary-btn {
+    width: 100%; padding: 14px; border-radius: 12px;
+    background: #ff8fb1; color: #1c1f2a; font-weight: bold; font-size: 16px;
+  }
+  .primary-btn:disabled { background: #555; color: #888; }
+
+  /* 房间页 */
+  #lobby .room-header { text-align: center; padding: 16px 0; }
+  #lobby .room-code { font-size: 20px; color: #ffd479; font-family: monospace; }
+  .seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+  .seat {
+    background: #262a38; border-radius: 12px; aspect-ratio: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 6px; font-size: 12px; text-align: center; min-width: 0;
+  }
+  .seat .ico { font-size: 30px; margin-bottom: 4px; }
+  .seat .nm { font-size: 12px; color: #eee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .seat.empty .ico { opacity: 0.2; }
+  .seat.empty .nm { color: #666; }
+  .seat.host { box-shadow: inset 0 0 0 2px #ffd479; }
+
+  /* 游戏页 */
+  #game { padding: 8px; max-width: 100%; }
+  #game .top {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 10px; background: #262a38; border-radius: 10px;
+    font-size: 12px; margin-bottom: 8px; gap: 8px;
+  }
+  #game .top .info { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .players-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+  .pc {
+    background: #262a38; border-radius: 10px; padding: 6px 4px;
+    text-align: center; font-size: 11px; border: 2px solid transparent;
+    position: relative; min-width: 0;
+  }
+  .pc.active { border-color: #ffd479; }
+  .pc.me { background: #2e3446; }
+  .pc.targetable { border-color: #ff8fb1; cursor: pointer; animation: pulse 1s infinite; }
+  .pc .ico { font-size: 24px; }
+  .pc .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc .tags { font-size: 10px; color: #ff8fb1; line-height: 1.1; margin-top: 2px; }
+  @keyframes pulse { 50% { box-shadow: 0 0 12px #ff8fb1; } }
+
+  .pub-stack {
+    display: flex; gap: 4px; overflow-x: auto; padding: 6px 0;
+    margin-bottom: 8px; justify-content: center;
+  }
+  .pub-chip { background: #4a5270; color: #ffd479; padding: 4px 8px; border-radius: 6px; font-size: 11px; white-space: nowrap; }
+
+  .grid-wrap { display: flex; justify-content: center; margin-bottom: 8px; }
+  #grid {
+    display: grid; gap: 6px; background: #262a38; padding: 8px; border-radius: 14px;
+    width: min(360px, 100%);
+  }
+  .cell {
+    aspect-ratio: 1; border-radius: 8px; background: #1c1f2a;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; font-size: 11px; color: #666;
+  }
+  .cell.c-pink  { background: #4a2438; box-shadow: inset 0 0 0 2px #ff8fb1; }
+  .cell.c-blue  { background: #1f3450; box-shadow: inset 0 0 0 2px #6cb6ff; }
+  .cell.c-green { background: #213a26; box-shadow: inset 0 0 0 2px #7ed957; }
+  .cell.c-brown { background: #3a2c20; box-shadow: inset 0 0 0 2px #b07d5a; }
+  .cell.targetable { cursor: pointer; outline: 2px dashed #ffd479; outline-offset: -4px; }
+  .cell.targetable:active { transform: scale(0.95); }
+  .card-in {
+    width: 82%; height: 82%; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 18px; position: relative;
+  }
+  .card-in.c-pink  { background: #ff8fb1; color: #1c1f2a; }
+  .card-in.c-blue  { background: #6cb6ff; color: #1c1f2a; }
+  .card-in.c-green { background: #7ed957; color: #1c1f2a; }
+  .card-in.c-brown { background: #b07d5a; color: #fff; }
+  .card-in .orig { position: absolute; top: 1px; right: 3px; font-size: 9px; opacity: 0.6; text-decoration: line-through; }
+
+  .actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .actions button { padding: 10px 16px; border-radius: 10px; background: #3a4058; color: #eee; font-size: 13px; }
+  .actions button:active { background: #4a5270; }
+
+  .hand { display: flex; gap: 6px; overflow-x: auto; padding: 8px 4px; min-height: 88px; }
+  .hcard {
+    flex-shrink: 0; width: 52px; height: 74px; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: bold; padding: 4px; text-align: center;
+    border: 2px solid transparent; user-select: none;
+  }
+  .hcard.c-pink  { background: #ff8fb1; color: #1c1f2a; }
+  .hcard.c-blue  { background: #6cb6ff; color: #1c1f2a; }
+  .hcard.c-green { background: #7ed957; color: #1c1f2a; }
+  .hcard.c-brown { background: #b07d5a; color: #fff; }
+  .hcard.func { background: #4a5270; color: #ffd479; font-size: 10px; line-height: 1.15; }
+  .hcard.selected { border-color: #ffd479; transform: translateY(-4px); }
+  .hcard .big { font-size: 20px; }
+  .hcard .small { font-size: 9px; opacity: 0.8; margin-top: 2px; }
+
+  .log {
+    font-size: 11px; color: #888; background: #262a38; border-radius: 10px;
+    padding: 8px 10px; max-height: 100px; overflow-y: auto; margin-top: 8px;
+  }
+  .log div { padding: 1px 0; }
+
+  /* 否决条 */
+  #vetoBar {
+    position: fixed; left: 8px; right: 8px; bottom: 8px;
+    background: #4a1f3d; border: 2px solid #ff8fb1; border-radius: 14px;
+    padding: 10px 12px; display: flex; gap: 8px; align-items: center; z-index: 100;
+  }
+  #vetoBar .chain { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #vetoBar button { padding: 8px 12px; border-radius: 8px; background: #ff8fb1; color: #1c1f2a; font-weight: bold; font-size: 13px; }
+  #vetoBar button.ghost { background: #3a4058; color: #eee; }
+
+  /* 弹窗 */
+  #modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; padding: 20px;
+  }
+  #modal .box { background: #262a38; border-radius: 16px; padding: 20px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; }
+  #modal h2 { font-size: 18px; margin-bottom: 12px; text-align: center; }
+  #modal .opts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; justify-content: center; }
+  #modal .btn-close { display: block; margin: 16px auto 0; padding: 10px 24px; background: #ff8fb1; color: #1c1f2a; border-radius: 10px; font-weight: bold; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #d9534f; color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; opacity: 0; pointer-events: none;
+    transition: opacity .25s; z-index: 300; max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- 欢迎页 -->
+<div id="welcome" class="page">
+  <div class="card">
+    <h1>🐱 喵喵牌 · 四人版</h1>
+    <p class="sub">输入房间号和昵称，选择你的图标</p>
+    <div class="field">
+      <label>昵称</label>
+      <input id="nameInput" placeholder="你的昵称" maxlength="12" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>房间号（朋友使用相同号码）</label>
+      <input id="roomInput" placeholder="例如 8888" maxlength="20" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>选择代表图标</label>
+      <div class="icon-grid" id="iconGrid"></div>
+    </div>
+    <button id="joinBtn" class="primary-btn">进入房间</button>
+  </div>
+</div>
+
+<!-- 房间等待页 -->
+<div id="lobby" class="page hidden">
+  <div class="room-header">
+    <p style="color:#888;font-size:13px">房间号</p>
+    <p class="room-code" id="roomCode">—</p>
+    <p style="color:#888;font-size:12px;margin-top:8px" id="lobbyHint">等待玩家加入…</p>
+  </div>
+  <div class="seats" id="seats"></div>
+  <button id="startBtn" class="primary-btn hidden">开始游戏</button>
+  <p style="text-align:center;color:#666;font-size:12px;margin-top:12px">将房间号发给朋友，最多4人</p>
+</div>
+
+<!-- 游戏页 -->
+<div id="game" class="page hidden">
+  <div class="top">
+    <span class="info" id="turnInfo"></span>
+    <span id="phaseInfo" style="color:#ffd479"></span>
+  </div>
+  <div class="players-row" id="players"></div>
+  <div class="pub-stack" id="pubStack"></div>
+  <div class="grid-wrap"><div id="grid"></div></div>
+  <div class="actions" id="actions"></div>
+  <div class="hand" id="hand"></div>
+  <details class="log" open>
+    <summary style="cursor:pointer;color:#aaa;font-size:11px">操作日志</summary>
+    <div id="log"></div>
+  </details>
+</div>
+
+<!-- 否决响应条 -->
+<div id="vetoBar" class="hidden"></div>
+
+<!-- 弹窗 -->
+<div id="modal" class="hidden"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const ICONS = ['🐱','🐶','🐰','🐻','🦊','🐼','🐯','🦁'];
+const FUNC_NAME = {
+  colorChange:'变色喵', shrink:'变小喵', skip:'跳过喵', freeze:'冰冻喵',
+  fortune:'发财喵', bankrupt:'破产喵', veto:'否决喵', greedy:'贪心喵',
+  peekDiscard:'过河拆喵', grabFromPile:'顺手牵喵', demolish:'拆迁喵', excited:'兴奋喵',
+};
+const FUNC_TARGET = {
+  colorChange:'cell', shrink:'cell', skip:'player', freeze:'player',
+  fortune:'none', bankrupt:'none', veto:'none', greedy:'none',
+  peekDiscard:'player', grabFromPile:'none', demolish:'cell', excited:'none',
+};
+const socket = io();
+let myId = null, myRoom = null, myIcon = null;
+let st = null;
+let selectedCardId = null;
+
+const $ = (s) => document.querySelector(s);
+const toast = (m) => {
+  const t = $('#toast');
+  t.textContent = m; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+};
+
+/* ===== 欢迎页：图标选择 ===== */
+const iconGrid = $('#iconGrid');
+let chosenIcon = null;
+ICONS.forEach(ico => {
+  const b = document.createElement('button');
+  b.className = 'icon-btn'; b.textContent = ico; b.dataset.icon = ico;
+  b.onclick = () => {
+    document.querySelectorAll('.icon-btn').forEach(x => x.classList.remove('selected'));
+    b.classList.add('selected'); chosenIcon = ico;
+    updateJoinBtn();
+  };
+  iconGrid.appendChild(b);
+});
+function updateJoinBtn() {
+  const ok = chosenIcon && $('#nameInput').value.trim() && $('#roomInput').value.trim();
+  $('#joinBtn').disabled = !ok;
+}
+$('#nameInput').oninput = updateJoinBtn;
+$('#roomInput').oninput = updateJoinBtn;
+updateJoinBtn();
+
+$('#joinBtn').onclick = () => {
+  if (!chosenIcon) return toast('请选择图标');
+  const name = $('#nameInput').value.trim();
+  const roomId = $('#roomInput').value.trim();
+  if (!name || !roomId) return toast('请填写昵称和房间号');
+  socket.emit('join', { name, roomId, icon: chosenIcon });
+};
+
+/* ===== Socket 事件 ===== */
+socket.on('joined', ({ playerId, roomId }) => {
+  myId = playerId; myRoom = roomId;
+  $('#roomCode').textContent = roomId;
+});
+socket.on('err', (m) => toast(m));
+socket.on('lobby', (data) => {
+  if (!myId) return;
+  $('#welcome').classList.add('hidden');
+  $('#lobby').classList.remove('hidden');
+  $('#game').classList.add('hidden');
+  $('#roomCode').textContent = data.roomId;
+  renderSeats(data);
+  const startBtn = $('#startBtn');
+  if (data.hostId === myId && data.players.length >= 2) {
+    startBtn.classList.remove('hidden');
+    startBtn.onclick = () => socket.emit('start');
+  } else {
+    startBtn.classList.add('hidden');
+  }
+  $('#lobbyHint').textContent = data.players.length >= 2
+    ? (data.hostId === myId ? '点击开始游戏' : '等待房主开始游戏…')
+    : '等待至少 2 名玩家…';
+});
+socket.on('state', (data) => {
+  st = data;
+  $('#welcome').classList.add('hidden');
+  $('#lobby').classList.add('hidden');
+  $('#game').classList.remove('hidden');
+  renderGame();
+});
+$('#startBtn').onclick = () => socket.emit('start');
+
+/* ===== 房间座位 ===== */
+function renderSeats(data) {
+  const box = $('#seats');
+  box.innerHTML = '';
+  const seats = [null, null, null, null];
+  data.players.forEach((p, i) => { seats[i] = p; });
+  seats.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'seat';
+    if (p) {
+      if (p.id === data.hostId) d.classList.add('host');
+      d.innerHTML = `<div class="ico">${p.icon}</div><div class="nm">${p.name}${p.id === myId ? '(我)' : ''}</div>`;
+    } else {
+      d.classList.add('empty');
+      d.innerHTML = `<div class="ico">＋</div><div class="nm">空位</div>`;
+    }
+    box.appendChild(d);
+  });
+}
+
+/* ===== 游戏渲染 ===== */
+function renderGame() {
+  if (!st) return;
+  const me = st.players.find(p => p.id === myId);
+  if (!me) return;
+  if (selectedCardId && !me.hand.find(c => c.id === selectedCardId)) selectedCardId = null;
+
+  const cur = st.players.find(p => p.id === st.currentPlayer);
+  $('#turnInfo').textContent = st.state === 'ended' ? '🏁 游戏结束' :
+    `第${st.turnNumber}回合 · ${cur ? cur.icon + cur.name : '?'}`;
+  $('#phaseInfo').textContent = {
+    func: '功能阶段', number: '数字阶段', respond: '否决响应', ended: '已结束'
+  }[st.phase] || '';
+
+  renderPlayers();
+  renderPubStack();
+  renderGrid();
+  renderActions();
+  renderHand();
+  renderLog();
+  renderVetoBar();
+  renderPendingModal();
+  renderGameOver();
+}
+
+function isMyTurn() { return st.currentPlayer === myId; }
+
+function getLegalTargets() {
+  if (!selectedCardId) return null;
+  const me = st.players.find(p => p.id === myId);
+  const card = me.hand.find(c => c.id === selectedCardId);
+  if (!card) return null;
+  if (card.type === 'number') {
+    if (!isMyTurn() || st.phase !== 'number') return null;
+    return { type: 'cells', cells: st.grid.filter(c => !c.card).map(c => c.index) };
+  }
+  if (card.type === 'func') {
+    if (!isMyTurn() || st.phase !== 'func' || st.responseWindow) return null;
+    const tt = FUNC_TARGET[card.funcType];
+    if (tt === 'cell') {
+      const cells = st.grid.filter(c => {
+        if (card.funcType === 'shrink' || card.funcType === 'demolish') return !!c.card;
+        return true;
+      }).map(c => c.index);
+      return { type: 'cells', cells };
+    }
+    if (tt === 'player') {
+      const players = st.players.filter(p => {
+        if (p.id === myId) return false;
+        if (card.funcType === 'peekDiscard') return p.handCount > 0;
+        return true;
+      }).map(p => p.id);
+      return { type: 'players', players };
+    }
+    return { type: 'none' };
+  }
+  return null;
+}
+
+function renderPlayers() {
+  const targets = getLegalTargets();
+  const box = $('#players');
+  box.innerHTML = '';
+  st.players.forEach(p => {
+    const d = document.createElement('div');
+    d.className = 'pc';
+    if (p.id === st.currentPlayer) d.classList.add('active');
+    if (p.id === myId) d.classList.add('me');
+    if (targets && targets.type === 'players' && targets.players.includes(p.id))
+      d.classList.add('targetable');
+    let tags = '';
+    if (p.skipped) tags += '⏭跳数<br>';
+    if (p.frozen) tags += '❄跳功<br>';
+    if (p.excited) tags += '✨双数<br>';
+    d.innerHTML = `<div class="ico">${p.icon}</div><div class="nm">${p.name}${p.id===myId?'':' '}</div><div style="color:#888">手牌${p.handCount}</div><div class="tags">${tags}</div>`;
+    if (targets && targets.type === 'players' && targets.players.includes(p.id)) {
+      d.onclick = () => sendFuncAction({ playerId: p.id });
+    }
+    box.appendChild(d);
+  });
+}
+
+function renderPubStack() {
+  const box = $('#pubStack');
+  if (!st.publicFuncStack.length) {
+    box.innerHTML = '<span style="color:#555;font-size:11px">最近功能牌：无</span>';
+    return;
+  }
+  box.innerHTML = st.publicFuncStack.map(e => {
+    const p = st.players.find(x => x.id === e.playedBy);
+    return `<span class="pub-chip">${FUNC_NAME[e.card.funcType]}${p ? '·'+p.icon : ''}</span>`;
+  }).join('');
+}
+
+function renderGrid() {
+  const targets = getLegalTargets();
+  const g = $('#grid');
+  g.style.gridTemplateColumns = `repeat(${st.cols}, 1fr)`;
+  g.innerHTML = '';
+  st.grid.forEach(cell => {
+    const d = document.createElement('div');
+    d.className = 'cell' + (cell.color ? ' c-' + cell.color : '');
+    if (targets && targets.type === 'cells' && targets.cells.includes(cell.index))
+      d.classList.add('targetable');
+    if (cell.card) {
+      d.innerHTML = `<div class="card-in c-${cell.card.color}">
+        <span>${cell.card.number}</span>
+        ${cell.card.originalNumber !== cell.card.number
+          ? `<span class="orig">${cell.card.originalNumber}</span>` : ''}
+      </div>`;
+    }
+    if (targets && targets.type === 'cells' && targets.cells.includes(cell.index)) {
+      d.onclick = () => sendCellAction(cell.index);
+    }
+    g.appendChild(d);
+  });
+}
+
+function renderHand() {
+  const me = st.players.find(p => p.id === myId);
+  const box = $('#hand');
+  box.innerHTML = '';
+  me.hand.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'hcard';
+    if (c.type === 'number') {
+      d.classList.add('c-' + c.color);
+      d.innerHTML = `<span class="big">${c.number}</span><span class="small">${c.color}</span>`;
+    } else {
+      d.classList.add('func');
+      d.innerHTML = `<span>${FUNC_NAME[c.funcType]}</span>`;
+    }
+    if (c.id === selectedCardId) d.classList.add('selected');
+    d.onclick = () => {
+      selectedCardId = selectedCardId === c.id ? null : c.id;
+      const tt = c.type === 'func' ? FUNC_TARGET[c.funcType] : null;
+      if (tt === 'none' && isMyTurn() && st.phase === 'func') {
+        sendFuncAction({});
+      } else {
+        renderGame();
+      }
+    };
+    box.appendChild(d);
+  });
+}
+
+function renderActions() {
+  const box = $('#actions');
+  box.innerHTML = '';
+  if (st.state === 'ended' || !isMyTurn() || st.responseWindow || st.pending) return;
+  if (st.phase === 'func') {
+    const b = document.createElement('button');
+    b.textContent = '结束功能阶段 →';
+    b.onclick = () => socket.emit('action', { type: 'endFunc' });
+    box.appendChild(b);
+  } else if (st.phase === 'number') {
+    const b = document.createElement('button');
+    b.textContent = '摸一张数字牌';
+    b.onclick = () => socket.emit('action', { type: 'drawNumber' });
+    box.appendChild(b);
+  }
+}
+
+function renderLog() {
+  $('#log').innerHTML = st.log.slice().reverse().map(l => `<div>${l}</div>`).join('');
+}
+
+function sendCellAction(cellIndex) {
+  const me = st.players.find(p => p.id === myId);
+  const card = me.hand.find(c => c.id === selectedCardId);
+  if (!card) return;
+  if (card.type === 'number')
+    socket.emit('action', { type: 'playNumber', cardId: card.id, cellIndex });
+  else if (card.type === 'func')
+    socket.emit('action', { type: 'playFunc', cardId: card.id, target: { cellIndex } });
+  selectedCardId = null;
+}
+
+function sendFuncAction(target) {
+  const me = st.players.find(p => p.id === myId);
+  const card = me.hand.find(c => c.id === selectedCardId);
+  if (!card) return;
+  const tt = FUNC_TARGET[card.funcType];
+  const payload = { type: 'playFunc', cardId: card.id };
+  if (tt !== 'none') payload.target = target;
+  socket.emit('action', payload);
+  selectedCardId = null;
+}
+
+function renderVetoBar() {
+  const bar = $('#vetoBar');
+  const rw = st.responseWindow;
+  if (!rw || !rw.canRespond.includes(myId) || rw.passed.includes(myId)) {
+    bar.classList.add('hidden'); return;
+  }
+  const me = st.players.find(p => p.id === myId);
+  const vetoes = me.hand.filter(c => c.type === 'func' && c.funcType === 'veto');
+  if (!vetoes.length) { bar.classList.add('hidden'); return; }
+  const remain = Math.max(0, Math.ceil((rw.deadline - Date.now()) / 1000));
+  const chain = rw.stack.map(e => FUNC_NAME[e.funcType]).join('←');
+  bar.classList.remove('hidden');
+  bar.innerHTML = `
+    <span class="chain">否决链：${chain}（${remain}s）</span>
+    <button id="vetoUse">否决</button>
+    <button class="ghost" id="vetoPass">放弃</button>`;
+  $('#vetoUse').onclick = () => socket.emit('action', { type: 'playVeto', cardId: vetoes[0].id });
+  $('#vetoPass').onclick = () => socket.emit('action', { type: 'passVeto' });
+  clearTimeout(renderVetoBar._t);
+  renderVetoBar._t = setTimeout(renderVetoBar, 500);
+}
+
+function renderPendingModal() {
+  const modal = $('#modal');
+  const pd = st.pending;
+  if (!pd || pd.playerId !== myId || pd.type !== 'discard') {
+    if (modal.dataset.mode === 'discard') { modal.classList.add('hidden'); modal.dataset.mode = ''; }
+    return;
+  }
+  if (modal.dataset.mode === 'discard') return;
+  modal.dataset.mode = 'discard';
+  modal.classList.remove('hidden');
+  modal.innerHTML = `<div class="box">
+    <h2>${pd.mode === 'self' ? '请选择弃掉一张手牌' : '请从对方手牌中弃掉一张'}</h2>
+    <div class="opts"></div>
+  </div>`;
+  const opts = modal.querySelector('.opts');
+  pd.options.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'hcard';
+    if (c.type === 'number') {
+      d.classList.add('c-' + c.color);
+      d.innerHTML = `<span class="big">${c.number}</span><span class="small">${c.color}</span>`;
+    } else {
+      d.classList.add('func');
+      d.textContent = FUNC_NAME[c.funcType];
+    }
+    d.onclick = () => {
+      socket.emit('action', { type: 'chooseDiscard', cardId: c.id });
+      modal.classList.add('hidden');
+      modal.dataset.mode = '';
+    };
+    opts.appendChild(d);
+  });
+}
+
+function renderGameOver() {
+  if (st.state !== 'ended' || !st.finalScores) return;
+  const modal = $('#modal');
+  if (modal.dataset.mode === 'final') return;
+  modal.dataset.mode = 'final';
+  modal.classList.remove('hidden');
+  const sorted = st.players.map(p => ({ name: p.name, icon: p.icon, score: st.finalScores[p.id] }))
+    .sort((a, b) => b.score - a.score);
+  const top = sorted[0].score;
+  const winners = sorted.filter(s => s.score === top);
+  modal.innerHTML = `<div class="box">
+    <h2>🏁 游戏结束</h2>
+    ${sorted.map(s => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2e3446">
+      <span>${s.icon} ${s.name}${winners.length>1?'':(s.score===top?' 👑':'')}</span>
+      <strong style="color:#ffd479">${s.score} 分</strong>
+    </div>`).join('')}
+    ${winners.length > 1 ? '<p style="text-align:center;color:#ffd479;margin-top:10px">平局！</p>' : ''}
+    <button class="btn-close" onclick="location.reload()">返回首页</button>
+  </div>`;
+}
+</script>
+</body>
+</html>
