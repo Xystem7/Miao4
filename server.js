@@ -500,6 +500,7 @@ class GameEngine {
     if (this.pending) {
       if (this.pending.playerId === playerId) {
         view.pending = {
+          playerId: this.pending.playerId, // 【新增这一行】把玩家自己的ID传回去
           type: this.pending.type, mode: this.pending.mode,
           options: this.pending.options.map(c => ({ ...c })),
           targetPlayerId: this.pending.targetPlayerId,

@@ -582,7 +582,7 @@ function renderDiscardArea() {
   }
 
   if (pd.playerId !== myId) {
-    // 其他人正在弃牌
+    // 其他人正在弃牌，显示等待
     area.classList.remove('hidden');
     const otherP = st.players.find(p => p.id === pd.playerId);
     title.textContent = `等待 ${otherP ? otherP.name : '玩家'} 弃牌...`;
@@ -594,14 +594,17 @@ function renderDiscardArea() {
   area.classList.remove('hidden');
   title.textContent = pd.mode === 'self' ? '【贪心喵】请选择弃掉一张手牌' : '【过河拆喵】请选择弃掉对方一张手牌';
   
-  // 避免重复渲染覆盖掉点击的透明效果
-  if (opts.children.length === pd.options.length) return;
-  
+  // 判断这次发的牌和上次是否一样，如果一样就不重新渲染，防止把你点了变半透明的牌又重置了
+  const hash = pd.options.map(o => o.id).join(',');
+  if (opts.dataset.hash === hash) return;
+  opts.dataset.hash = hash;
+
   opts.innerHTML = '';
   pd.options.forEach(c => {
     const d = document.createElement('div');
     d.className = 'hcard';
     d.style.cursor = 'pointer';
+    d.style.border = '2px solid #ffd479'; // 加个边框更醒目
     
     if (c.type === 'number') {
       d.classList.add('c-' + c.color);
