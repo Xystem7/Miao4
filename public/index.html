@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>🐱 喵喵牌 v5</title>
+<title>🐱 喵喵牌 v6</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
@@ -144,11 +144,13 @@
   .hcard .big { font-size: 20px; }
   .hcard .small { font-size: 9px; opacity: 0.8; margin-top: 2px; }
 
-  .log {
+  /* 日志与说明 */
+  .log, .rules {
     font-size: 11px; color: #888; background: #262a38; border-radius: 10px;
-    padding: 8px 10px; max-height: 100px; overflow-y: auto; margin-top: 8px;
+    padding: 8px 10px; max-height: 150px; overflow-y: auto; margin-top: 8px;
   }
-  .log div { padding: 1px 0; }
+  .log div, .rule-list div { padding: 2px 0; line-height: 1.4; border-bottom: 1px solid #2e3446; }
+  .rule-list strong { color: #ffd479; }
 
   #vetoBar {
     position: fixed; left: 8px; right: 8px; bottom: 8px;
@@ -222,16 +224,34 @@
   
   <div class="actions" id="actions"></div>
   
-  <!-- 新增：内嵌弃牌区域 -->
   <div id="discardArea" class="hidden">
     <h3>请选择弃牌</h3>
     <div class="opts"></div>
   </div>
 
   <div class="hand" id="hand"></div>
+  
   <details class="log" open>
     <summary style="cursor:pointer;color:#aaa;font-size:11px">操作日志</summary>
     <div id="log"></div>
+  </details>
+
+  <details class="rules">
+    <summary style="cursor:pointer;color:#aaa;font-size:11px">📖 功能牌说明</summary>
+    <div class="rule-list">
+      <div><strong>变色喵</strong>：指定某一格子随机变色</div>
+      <div><strong>变小喵</strong>：指定某一格子中数字牌上的数字变为1</div>
+      <div><strong>跳过喵</strong>：对方玩家下回合跳过数字牌阶段，且不可摸取数字牌</div>
+      <div><strong>冰冻喵</strong>：对方玩家下回合跳过功能牌阶段，但到对方轮次时系统仍会随机分发一张功能牌</div>
+      <div><strong>发财喵</strong>：获得两张数字牌</div>
+      <div><strong>破产喵</strong>：双方丢弃所有数字牌</div>
+      <div><strong>否决喵</strong>：当对方宣称打出一张功能牌时，可使用否决使该功能牌失效</div>
+      <div><strong>贪心喵</strong>：获得两张功能牌后从手牌（包括数字和功能牌）中选择一张丢弃</div>
+      <div><strong>过河拆喵</strong>：查看对方随机三张手牌（包括功能和数字牌）并选择其中一张丢弃</div>
+      <div><strong>顺手牵喵</strong>：从双方最近打出的5张功能牌中随机抽走一张加入己方手牌</div>
+      <div><strong>拆迁喵</strong>：对任意一个已放牌的格子使用，使原数字牌废弃</div>
+      <div><strong>兴奋喵</strong>：本局可打出两张数字牌</div>
+    </div>
   </details>
 </div>
 
@@ -364,7 +384,7 @@ function renderGame() {
   renderHand();
   renderLog();
   renderVetoBar();
-  renderDiscardArea(); // 替换掉原来的 Modal
+  renderDiscardArea();
   renderGameOver();
 }
 
@@ -489,7 +509,7 @@ function renderHand() {
     }
     if (c.id === selectedCardId) d.classList.add('selected');
     d.onclick = () => {
-      if (st.pending) return; // 禁止在 pending 状态下点击手牌
+      if (st.pending) return;
       selectedCardId = selectedCardId === c.id ? null : c.id;
       const tt = c.type === 'func' ? FUNC_TARGET[c.funcType] : null;
       if (tt === 'none' && isMyTurn() && st.phase === 'func') {
@@ -524,7 +544,7 @@ function renderLog() {
 }
 
 function sendCellAction(cellIndex) {
-  if (st.pending) return; // 禁止操作
+  if (st.pending) return;
   const me = st.players.find(p => p.id === myId);
   const card = me.hand.find(c => c.id === selectedCardId);
   if (!card) return;
@@ -536,7 +556,7 @@ function sendCellAction(cellIndex) {
 }
 
 function sendFuncAction(target) {
-  if (st.pending) return; // 禁止操作
+  if (st.pending) return;
   const me = st.players.find(p => p.id === myId);
   const card = me.hand.find(c => c.id === selectedCardId);
   if (!card) return;
@@ -569,7 +589,6 @@ function renderVetoBar() {
   renderVetoBar._t = setTimeout(renderVetoBar, 500);
 }
 
-// 新的内嵌弃牌渲染逻辑
 function renderDiscardArea() {
   const area = $('#discardArea');
   const title = area.querySelector('h3');
@@ -582,7 +601,6 @@ function renderDiscardArea() {
   }
 
   if (pd.playerId !== myId) {
-    // 其他人正在弃牌，显示等待
     area.classList.remove('hidden');
     const otherP = st.players.find(p => p.id === pd.playerId);
     title.textContent = `等待 ${otherP ? otherP.name : '玩家'} 弃牌...`;
@@ -590,11 +608,9 @@ function renderDiscardArea() {
     return;
   }
 
-  // 自己需要弃牌
   area.classList.remove('hidden');
   title.textContent = pd.mode === 'self' ? '【贪心喵】请选择弃掉一张手牌' : '【过河拆喵】请选择弃掉对方一张手牌';
   
-  // 判断这次发的牌和上次是否一样，如果一样就不重新渲染，防止把你点了变半透明的牌又重置了
   const hash = pd.options.map(o => o.id).join(',');
   if (opts.dataset.hash === hash) return;
   opts.dataset.hash = hash;
@@ -604,7 +620,7 @@ function renderDiscardArea() {
     const d = document.createElement('div');
     d.className = 'hcard';
     d.style.cursor = 'pointer';
-    d.style.border = '2px solid #ffd479'; // 加个边框更醒目
+    d.style.border = '2px solid #ffd479';
     
     if (c.type === 'number') {
       d.classList.add('c-' + c.color);
