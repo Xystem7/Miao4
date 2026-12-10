@@ -109,6 +109,7 @@
   .card-in.c-green { background: #7ed957; color: #1c1f2a; }
   .card-in.c-brown { background: #b07d5a; color: #fff; }
   .card-in .orig { position: absolute; top: 1px; right: 3px; font-size: 9px; opacity: 0.6; text-decoration: line-through; }
+  .card-in .owner-icon { position: absolute; bottom: 1px; left: 3px; font-size: 12px; filter: drop-shadow(0px 1px 1px rgba(0,0,0,0.5)); }
 
   .actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
   .actions button { padding: 10px 16px; border-radius: 10px; background: #3a4058; color: #eee; font-size: 13px; }
@@ -440,11 +441,14 @@ function renderGrid() {
     d.className = 'cell' + (cell.color ? ' c-' + cell.color : '');
     if (targets && targets.type === 'cells' && targets.cells.includes(cell.index))
       d.classList.add('targetable');
+
     if (cell.card) {
+      const owner = st.players.find(p => p.id === cell.card.playedBy);
       d.innerHTML = `<div class="card-in c-${cell.card.color}">
         <span>${cell.card.number}</span>
         ${cell.card.originalNumber !== cell.card.number
           ? `<span class="orig">${cell.card.originalNumber}</span>` : ''}
+        ${owner ? `<span class="owner-icon">${owner.icon}</span>` : ''}
       </div>`;
     }
     if (targets && targets.type === 'cells' && targets.cells.includes(cell.index)) {
@@ -550,17 +554,26 @@ function renderVetoBar() {
 function renderPendingModal() {
   const modal = $('#modal');
   const pd = st.pending;
+  
+  // 如果当前没有弃牌状态，或者不是我需要弃牌，或者是最终结算状态，则关闭/隐藏弹窗
   if (!pd || pd.playerId !== myId || pd.type !== 'discard') {
-    if (modal.dataset.mode === 'discard') { modal.classList.add('hidden'); modal.dataset.mode = ''; }
+    if (modal.dataset.mode === 'discard') { 
+      modal.classList.add('hidden'); 
+      modal.dataset.mode = ''; 
+    }
     return;
   }
-  if (modal.dataset.mode === 'discard') return;
+  
+  // 如果已经生成了弃牌弹窗，且未关闭，则跳过（防止无意义的重复渲染）
+  if (modal.dataset.mode === 'discard' && !modal.classList.contains('hidden')) return;
+
   modal.dataset.mode = 'discard';
   modal.classList.remove('hidden');
   modal.innerHTML = `<div class="box">
     <h2>${pd.mode === 'self' ? '请选择弃掉一张手牌' : '请从对方手牌中弃掉一张'}</h2>
     <div class="opts"></div>
   </div>`;
+  
   const opts = modal.querySelector('.opts');
   pd.options.forEach(c => {
     const d = document.createElement('div');
@@ -573,9 +586,10 @@ function renderPendingModal() {
       d.textContent = FUNC_NAME[c.funcType];
     }
     d.onclick = () => {
-      socket.emit('action', { type: 'chooseDiscard', cardId: c.id });
+      // 点击后立刻隐藏弹窗，防止玩家多次点击
       modal.classList.add('hidden');
       modal.dataset.mode = '';
+      socket.emit('action', { type: 'chooseDiscard', cardId: c.id });
     };
     opts.appendChild(d);
   });

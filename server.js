@@ -121,7 +121,7 @@ class GameEngine {
 
     this.numberDeck = buildNumberDeck();
     this.funcDeck = buildFuncDeck();
-    for (const p of this.players) { this._giveNumber(p, 2); this._giveFunc(p, 1); }
+    for (const p of this.players) { this._giveNumber(p, 3); this._giveFunc(p, 1); }
 
     this.state = 'playing';
     this.currentIndex = 0;
