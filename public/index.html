@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>🐱 喵喵牌 v6</title>
+<title>🐱 喵喵牌 v7</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
@@ -476,8 +476,14 @@ function renderGrid() {
     
     if (cell.card) {
       const owner = st.players.find(p => p.id === cell.card.playedBy);
+      // 【新增】如果颜色匹配，给数字加一个高亮阴影
+      const isMatch = cell.card.color === cell.color;
+      const numStyle = isMatch 
+        ? 'font-size: 22px; font-weight: bold; color: #ffd479; text-shadow: 0 0 8px rgba(255, 212, 121, 0.8);' 
+        : 'font-size: 22px; font-weight: bold; opacity: 0.7;'; // 不匹配的话稍微变暗
+        
       d.innerHTML = `<div class="card-in c-${cell.card.color}" style="position: relative;">
-        <span style="font-size: 22px; font-weight: bold;">${cell.card.number}</span>
+        <span style="${numStyle}">${cell.card.number}</span>
         
         ${cell.card.originalNumber !== cell.card.number
           ? `<span style="position:absolute; top:2px; left:4px; font-size:10px; opacity:0.6; text-decoration:line-through;">${cell.card.originalNumber}</span>` : ''}
@@ -645,7 +651,7 @@ function renderGameOver() {
   if (modal.dataset.mode === 'final') return;
   modal.dataset.mode = 'final';
   modal.classList.remove('hidden');
-  const sorted = st.players.map(p => ({ name: p.name, icon: p.icon, score: st.finalScores[p.id] }))
+  const sorted = st.players.map(p => ({ name: p.name, icon: p.icon, score: st.finalScores[p.id] || 0 }))
     .sort((a, b) => b.score - a.score);
   const top = sorted[0].score;
   const winners = sorted.filter(s => s.score === top);

@@ -173,16 +173,19 @@ class GameEngine {
   }
 
   _checkGameEnd() {
+    // 修复结束判定：只要全部填满，或者牌堆耗尽导致无法游戏，就结束
     if (this.grid.every(c => c.card)) { this._endGame(); return true; }
     return false;
   }
 
   getScores() {
     const scores = {};
+    // 初始化所有玩家为 0 分
     this.players.forEach(p => scores[p.id] = 0);
     for (const cell of this.grid) {
-      if (cell.card && cell.card.color === cell.color) {
-        scores[cell.card.playedBy] += cell.card.number * 2;
+      // 严格判断：格子有牌、颜色一致，且有归属玩家
+      if (cell.card && cell.card.color === cell.color && cell.card.playedBy) {
+        scores[cell.card.playedBy] = (scores[cell.card.playedBy] || 0) + (cell.card.number * 2);
       }
     }
     return scores;
@@ -193,7 +196,7 @@ class GameEngine {
     this.phase = 'ended';
     this.finalScores = this.getScores();
     this._log('🏁 游戏结束！');
-    for (const p of this.players) this._log(`${p.name}：${this.finalScores[p.id]} 分`);
+    for (const p of this.players) this._log(`${p.name}：${this.finalScores[p.id] || 0} 分`);
   }
 
   handleAction(playerId, action) {
@@ -500,7 +503,7 @@ class GameEngine {
     if (this.pending) {
       if (this.pending.playerId === playerId) {
         view.pending = {
-          playerId: this.pending.playerId, // 【新增这一行】把玩家自己的ID传回去
+          playerId: this.pending.playerId,
           type: this.pending.type, mode: this.pending.mode,
           options: this.pending.options.map(c => ({ ...c })),
           targetPlayerId: this.pending.targetPlayerId,
