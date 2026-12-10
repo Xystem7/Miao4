@@ -276,18 +276,19 @@ class GameEngine {
   _openResponse() {
     const top = this.effectStack[this.effectStack.length - 1];
     
-    // 【新增】：检查其他玩家是否有否决喵
+    // 检查除当前操作者外，其他玩家是否持有【否决喵】
     const othersHaveVeto = this.players.some(p => 
       p.id !== top.playerId && 
       p.hand.some(c => c.type === 'func' && c.funcType === 'veto')
     );
 
+    // 如果没有任何人有否决喵，直接结算，不进入响应阶段
     if (!othersHaveVeto) {
-      // 如果都没有，直接结算，不进入 respond 阶段
       this._resolveEffect();
       return;
     }
 
+    this._log('🛡️ 检测到场上有人持有否决喵，进入响应阶段');
     this.responseWindow = {
       deadline: Date.now() + this.config.responseTimeout,
       passed: new Set(),
@@ -418,19 +419,31 @@ class GameEngine {
   _actChooseDiscard(playerId, action) {
     const pd = this.pending;
     if (!pd || pd.playerId !== playerId) throw new Error('没有待处理的弃牌');
-    const opt = pd.options.find(c => c.id === action.cardId);
-    if (!opt) throw new Error('不能选择这张牌');
+    
     const p = this._getPlayer(playerId);
+    let discardedName = '';
+
     if (pd.mode === 'self') {
       const i = p.hand.findIndex(c => c.id === action.cardId);
-      if (i >= 0) p.hand.splice(i, 1);
-      this._log(`${p.name} 弃掉了一张手牌`);
+      if (i >= 0) {
+        const card = p.hand.splice(i, 1)[0];
+        discardedName = card.type === 'number' ? `${card.number}${COLOR_NAME[card.color]}` : FUNC[card.funcType].name;
+        this._log(`${p.name} 弃掉了手牌中的【${discardedName}】`);
+      } else {
+        throw new Error('手牌中没有这张牌');
+      }
     } else {
       const t = this._getPlayer(pd.targetPlayerId);
+      if (!t) throw new Error('目标玩家已离线');
+      
       const i = t.hand.findIndex(c => c.id === action.cardId);
-      if (i >= 0) t.hand.splice(i, 1);
-      const name = opt.type === 'number' ? `${opt.number}${COLOR_NAME[opt.color]}` : FUNC[opt.funcType].name;
-      this._log(`${p.name} 从 ${t.name} 手牌中弃掉了【${name}】`);
+      if (i >= 0) {
+        const card = t.hand.splice(i, 1)[0];
+        discardedName = card.type === 'number' ? `${card.number}${COLOR_NAME[card.color]}` : FUNC[card.funcType].name;
+        this._log(`${p.name} 查看了 ${t.name} 的手牌，并弃掉了【${discardedName}】`);
+      } else {
+        throw new Error('该玩家手牌中没有这张牌，可能已被其他效果丢弃');
+      }
     }
     this.pending = null;
   }

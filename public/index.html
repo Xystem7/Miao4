@@ -105,11 +105,19 @@
   .cell.c-brown { background: #3a2c20; box-shadow: inset 0 0 0 2px #b07d5a; }
   .cell.targetable { cursor: pointer; outline: 2px dashed #ffd479; outline-offset: -4px; }
   .cell.targetable:active { transform: scale(0.95); }
-  .card-in {
+  .card-in { 
+    position: relative; /* 确保绝对定位生效 */
     width: 82%; height: 82%; border-radius: 6px;
     display: flex; align-items: center; justify-content: center;
-    font-weight: bold; font-size: 18px; position: relative;
+    font-weight: bold; font-size: 18px;
   }
+  /* ... 原有的颜色类保持不变 ... */
+  
+  /* 新增/替换：数字与原始数字样式 */
+  .card-in .num-big { font-size: 20px; line-height: 1; margin-top: -4px; }
+  .card-in .orig { position: absolute; top: 2px; right: 3px; font-size: 10px; opacity: 0.6; text-decoration: line-through; }
+  /* 新增：玩家图标样式 */
+  .card-in .owner-icon { position: absolute; bottom: 0px; left: 2px; font-size: 15px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.8)); z-index: 10; }
   .card-in.c-pink  { background: #ff8fb1; color: #1c1f2a; }
   .card-in.c-blue  { background: #6cb6ff; color: #1c1f2a; }
   .card-in.c-green { background: #7ed957; color: #1c1f2a; }
@@ -447,16 +455,17 @@ function renderGrid() {
     d.className = 'cell' + (cell.color ? ' c-' + cell.color : '');
     if (targets && targets.type === 'cells' && targets.cells.includes(cell.index))
       d.classList.add('targetable');
-
+    
     if (cell.card) {
       const owner = st.players.find(p => p.id === cell.card.playedBy);
       d.innerHTML = `<div class="card-in c-${cell.card.color}">
-        <span>${cell.card.number}</span>
+        <span class="num-big">${cell.card.number}</span>
         ${cell.card.originalNumber !== cell.card.number
           ? `<span class="orig">${cell.card.originalNumber}</span>` : ''}
         ${owner ? `<span class="owner-icon">${owner.icon}</span>` : ''}
       </div>`;
     }
+    
     if (targets && targets.type === 'cells' && targets.cells.includes(cell.index)) {
       d.onclick = () => sendCellAction(cell.index);
     }
@@ -561,8 +570,8 @@ function renderPendingModal() {
   const modal = $('#modal');
   const pd = st.pending;
   
-  // 如果当前没有弃牌状态，或者不是我需要弃牌，或者是最终结算状态，则关闭/隐藏弹窗
-  if (!pd || pd.playerId !== myId || pd.type !== 'discard') {
+  // 如果游戏结束或者没有挂起的弃牌请求，隐藏弹窗
+  if (st.state === 'ended' || !pd || pd.playerId !== myId || pd.type !== 'discard') {
     if (modal.dataset.mode === 'discard') { 
       modal.classList.add('hidden'); 
       modal.dataset.mode = ''; 
@@ -570,7 +579,7 @@ function renderPendingModal() {
     return;
   }
   
-  // 如果已经生成了弃牌弹窗，且未关闭，则跳过（防止无意义的重复渲染）
+  // 如果已经渲染过，直接返回避免闪烁
   if (modal.dataset.mode === 'discard' && !modal.classList.contains('hidden')) return;
 
   modal.dataset.mode = 'discard';
@@ -592,9 +601,7 @@ function renderPendingModal() {
       d.textContent = FUNC_NAME[c.funcType];
     }
     d.onclick = () => {
-      // 点击后立刻隐藏弹窗，防止玩家多次点击
-      modal.classList.add('hidden');
-      modal.dataset.mode = '';
+      // 点击后：发送给服务端。不立刻隐藏弹窗，等服务端广播新状态（st.pending 变为 null）后自动隐藏
       socket.emit('action', { type: 'chooseDiscard', cardId: c.id });
     };
     opts.appendChild(d);
