@@ -281,13 +281,11 @@ class GameEngine {
   _openResponse() {
     const top = this.effectStack[this.effectStack.length - 1];
     
-    // 严格筛选出：【除当前打出功能牌的玩家外】且【手牌中有否决喵】的其他玩家
     const eligibleResponders = this.players.filter(p => 
       p.id !== top.playerId && 
       p.hand.some(c => c.type === 'func' && c.funcType === 'veto')
     );
 
-    // 如果没有任何人能响应，直接结算
     if (eligibleResponders.length === 0) {
       this._resolveEffect();
       return;
@@ -471,7 +469,7 @@ class GameEngine {
   }
 
   getViewFor(playerId) {
-    const currentScores = this.getScores(); // 【修复】计算当前分数
+    const currentScores = this.getScores(); 
     const view = {
       state: this.state, phase: this.phase, turnNumber: this.turnNumber,
       currentPlayer: this._cur() ? this._cur().id : null,
