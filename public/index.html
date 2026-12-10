@@ -59,8 +59,14 @@
   #game { padding: 8px; max-width: 100%; }
   #game .top {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 6px 10px; background: #262a38; border-radius: 10px;
-    font-size: 12px; margin-bottom: 8px; gap: 8px;
+    padding: 10px 12px; background: #262a38; border-radius: 10px;
+    font-size: 15px; margin-bottom: 8px; gap: 8px; /* 改这里：调大了字体和间距 */
+  }
+  #turnInfo { font-weight: bold; }
+  #phaseInfo { 
+    font-size: 17px; /* 专门为阶段提示调大字体 */
+    font-weight: bold; 
+    color: #ffd479; 
   }
   #game .top .info { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .players-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }

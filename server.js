@@ -275,6 +275,19 @@ class GameEngine {
 
   _openResponse() {
     const top = this.effectStack[this.effectStack.length - 1];
+    
+    // 【新增】：检查其他玩家是否有否决喵
+    const othersHaveVeto = this.players.some(p => 
+      p.id !== top.playerId && 
+      p.hand.some(c => c.type === 'func' && c.funcType === 'veto')
+    );
+
+    if (!othersHaveVeto) {
+      // 如果都没有，直接结算，不进入 respond 阶段
+      this._resolveEffect();
+      return;
+    }
+
     this.responseWindow = {
       deadline: Date.now() + this.config.responseTimeout,
       passed: new Set(),
@@ -491,10 +504,27 @@ io.on('connection', (socket) => {
     icon = ICONS.includes(icon) ? icon : ICONS[0];
 
     let room = rooms.get(roomId);
-    if (!room) { room = { id: roomId, players: [], engine: null, hostId: null, createdAt: Date.now() }; rooms.set(roomId, room); }
-    if (room.engine && room.engine.state === 'playing') return socket.emit('err', '游戏已开始，无法加入');
+    const ROOM_TIMEOUT = 2 * 60 * 60 * 1000; // 房间有效期 2 小时
+
+    // 【新增】：检查房间是否超时，或者游戏是否已结束。如果是，重置房间
+    if (room) {
+      const isTimeout = Date.now() - room.createdAt > ROOM_TIMEOUT;
+      const isEnded = room.engine && room.engine.state === 'ended';
+      if (isTimeout || isEnded) {
+        rooms.delete(roomId);
+        room = null;
+      }
+    }
+
+    if (!room) { 
+      room = { id: roomId, players: [], engine: null, hostId: null, createdAt: Date.now() }; 
+      rooms.set(roomId, room); 
+    }
+    
+    if (room.engine && room.engine.state === 'playing') return socket.emit('err', '游戏已开始，无法中途加入');
     if (room.players.length >= 4) return socket.emit('err', '房间已满（4人上限）');
-    if (room.players.some(p => p.icon === icon)) return socket.emit('err', '该图标已被占用，请换一个');
+    // 注意：去掉了图标不能重复的限制，如果你朋友想用同样的图标也可以，把下面这行注释掉或删除
+    // if (room.players.some(p => p.icon === icon)) return socket.emit('err', '该图标已被占用，请换一个');
 
     const pid = 'u' + (++seq);
     room.players.push({ id: pid, name, icon, socketId: socket.id });
@@ -556,7 +586,10 @@ function broadcast(room) {
 setInterval(() => {
   for (const [id, room] of rooms.entries()) {
     if (room.engine && room.engine.tick()) broadcast(room);
-    if (!room.players.length && Date.now() - room.createdAt > 3600_000) rooms.delete(id);
+    // 如果房间没人，或者超时，就彻底清理
+    if (room.players.length === 0 || Date.now() - room.createdAt > 2 * 60 * 60 * 1000) {
+      rooms.delete(id);
+    }
   }
 }, 1000);
 
