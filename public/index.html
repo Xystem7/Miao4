@@ -532,14 +532,12 @@ function getLegalTargets() {
       const cells = st.grid.filter(c => {
         if (card.funcType === 'shrink' || card.funcType === 'demolish') {
           if (!c.card) return false;
-          // 【新增】如果是变小喵，不能选择己方已放置的牌
+          // 【修改】只有变小喵，不能选择己方已放置的牌。变色喵可以
           if (card.funcType === 'shrink' && c.card.playedBy === myId) return false;
           return true;
         }
         if (card.funcType === 'colorChange') {
-          // 【新增】如果是变色喵，如果有牌，不能是自己的牌
-          if (c.card && c.card.playedBy === myId) return false;
-          return true;
+          return true; // 变色喵可以对任意格子使用
         }
         return true;
       }).map(c => c.index);
@@ -654,7 +652,7 @@ function renderHand() {
       selectedCardId = selectedCardId === c.id ? null : c.id;
       const tt = c.type === 'func' ? FUNC_TARGET[c.funcType] : null;
       
-      // 【新增】无目标功能牌的确认
+      // 无目标功能牌的确认
       if (tt === 'none' && isMyTurn() && st.phase === 'func') {
         showConfirm(`确认打出【${FUNC_NAME[c.funcType]}】吗？`, () => {
           socket.emit('action', { type: 'playFunc', cardId: c.id });
@@ -699,7 +697,7 @@ function sendCellAction(cellIndex) {
     socket.emit('action', { type: 'playNumber', cardId: card.id, cellIndex });
     selectedCardId = null;
   } else if (card.type === 'func') {
-    // 【新增】指向性功能牌的确认
+    // 指向性功能牌的确认
     showConfirm(`确认对目标使用【${FUNC_NAME[card.funcType]}】吗？`, () => {
       socket.emit('action', { type: 'playFunc', cardId: card.id, target: { cellIndex } });
     });
@@ -715,7 +713,7 @@ function sendFuncAction(target) {
   const payload = { type: 'playFunc', cardId: card.id };
   if (tt !== 'none') payload.target = target;
 
-  // 【新增】指向玩家的功能牌确认
+  // 指向玩家的功能牌确认
   showConfirm(`确认对目标玩家使用【${FUNC_NAME[card.funcType]}】吗？`, () => {
     socket.emit('action', payload);
   });

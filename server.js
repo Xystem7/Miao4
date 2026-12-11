@@ -275,9 +275,9 @@ class GameEngine {
       if ((funcType === 'shrink' || funcType === 'demolish') && !cell.card)
         throw new Error('该格子没有数字牌');
       
-      // 【新增】变色喵和变小喵，不能对己方已放置的卡牌使用
-      if ((funcType === 'colorChange' || funcType === 'shrink') && cell.card && cell.card.playedBy === playerId) {
-        throw new Error('不能对自己拥有的格子使用该功能牌');
+      // 【修改】只有变小喵，不能对己方已放置的卡牌使用。变色喵可以
+      if (funcType === 'shrink' && cell.card && cell.card.playedBy === playerId) {
+        throw new Error('不能对自己拥有的格子使用变小喵');
       }
     }
     if (t === 'player') {
