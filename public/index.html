@@ -6,126 +6,201 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>🐱 喵喵牌 v8</title>
+<title>🐱 喵喵牌 v9</title>
 <style>
+  /* ===== 全局 CSS 变量 (默认夜间模式) ===== */
+  :root {
+    --bg-color: #1c1f2a;
+    --panel-bg: #262a38;
+    --panel-bg-hover: #2e3446;
+    --text-color: #eee;
+    --text-muted: #888;
+    --border-color: #2e3446;
+    
+    --btn-bg: #3a4058;
+    --btn-text: #eee;
+    
+    /* 柔和的卡牌颜色 */
+    --c-pink: #f4a7b9;
+    --c-blue: #92c1e9;
+    --c-green: #a8d8b9;
+    --c-brown: #c8ab97;
+    --c-text: #222; /* 卡牌上的文字颜色 */
+
+    /* 格子背景色 */
+    --cell-pink: #3b242c;
+    --cell-blue: #20313f;
+    --cell-green: #243627;
+    --cell-brown: #332b25;
+    
+    --highlight: #ffd479;
+    --shadow: rgba(0,0,0,0.5);
+  }
+
+  /* ===== 日间模式变量 ===== */
+  body.light {
+    --bg-color: #f2ebd9; /* 米色背景 */
+    --panel-bg: #fcf8ee; /* 浅米色面板 */
+    --panel-bg-hover: #f0e8d5;
+    --text-color: #333;
+    --text-muted: #777;
+    --border-color: #e5dac1;
+    
+    --btn-bg: #e5dac1;
+    --btn-text: #333;
+    
+    /* 柔和的卡牌颜色 (日间模式下需要稍微降低亮度或保持不变) */
+    --c-pink: #f4a7b9;
+    --c-blue: #92c1e9;
+    --c-green: #a8d8b9;
+    --c-brown: #c8ab97;
+    --c-text: #333;
+
+    /* 格子背景色 (日间模式为极淡的马卡龙色) */
+    --cell-pink: #fbe0e6;
+    --cell-blue: #e0edf7;
+    --cell-green: #e2f1e7;
+    --cell-brown: #f0e6de;
+    
+    --highlight: #c98b2b; /* 日间模式高亮改为暗金色 */
+    --shadow: rgba(0,0,0,0.1);
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: #1c1f2a; color: #eee; min-height: 100vh;
+    background: var(--bg-color); color: var(--text-color); min-height: 100vh;
     overscroll-behavior: none; touch-action: manipulation;
+    transition: background 0.3s, color 0.3s;
   }
   .hidden { display: none !important; }
   button { font-family: inherit; cursor: pointer; border: none; }
   .page { max-width: 720px; margin: 0 auto; padding: 16px; }
 
-  /* 欢迎页 */
-  #welcome .card { background: #262a38; border-radius: 16px; padding: 20px; margin-top: 24px; }
-  #welcome h1 { font-size: 22px; text-align: center; margin-bottom: 6px; }
-  #welcome .sub { text-align: center; color: #888; font-size: 13px; margin-bottom: 18px; }
-  .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 12px; color: #aaa; margin-bottom: 6px; }
-  .field input {
-    width: 100%; padding: 12px 14px; border-radius: 10px; border: none;
-    background: #1c1f2a; color: #eee; font-size: 15px; outline: none;
+  /* 主题切换按钮 */
+  #themeBtn {
+    position: fixed; top: 16px; right: 16px; z-index: 1000;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--panel-bg); color: var(--text-color);
+    font-size: 20px; box-shadow: 0 2px 10px var(--shadow);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.3s;
   }
-  .field input:focus { box-shadow: 0 0 0 2px #ff8fb1; }
+
+  /* 欢迎页 */
+  #welcome .card { background: var(--panel-bg); border-radius: 16px; padding: 20px; margin-top: 24px; box-shadow: 0 4px 12px var(--shadow); }
+  #welcome h1 { font-size: 22px; text-align: center; margin-bottom: 6px; }
+  #welcome .sub { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-color);
+    background: var(--bg-color); color: var(--text-color); font-size: 15px; outline: none;
+  }
+  .field input:focus { border-color: var(--highlight); }
   .icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .icon-btn {
-    aspect-ratio: 1; font-size: 26px; background: #1c1f2a; border-radius: 10px;
-    border: 2px solid transparent;
+    aspect-ratio: 1; font-size: 26px; background: var(--bg-color); border-radius: 10px;
+    border: 2px solid transparent; color: var(--text-color);
   }
-  .icon-btn.selected { border-color: #ff8fb1; background: #3a2530; }
+  .icon-btn.selected { border-color: var(--c-pink); background: var(--panel-bg-hover); }
   .icon-btn:disabled { opacity: 0.3; }
   .primary-btn {
     width: 100%; padding: 14px; border-radius: 12px;
-    background: #ff8fb1; color: #1c1f2a; font-weight: bold; font-size: 16px;
+    background: var(--c-pink); color: var(--c-text); font-weight: bold; font-size: 16px;
   }
-  .primary-btn:disabled { background: #555; color: #888; }
+  .primary-btn:disabled { background: var(--btn-bg); color: var(--text-muted); }
 
   /* 房间页 */
   #lobby .room-header { text-align: center; padding: 16px 0; }
-  #lobby .room-code { font-size: 20px; color: #ffd479; font-family: monospace; }
+  #lobby .room-code { font-size: 20px; color: var(--highlight); font-family: monospace; }
   .seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
   .seat {
-    background: #262a38; border-radius: 12px; aspect-ratio: 1;
+    background: var(--panel-bg); border-radius: 12px; aspect-ratio: 1;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 6px; font-size: 12px; text-align: center; min-width: 0;
+    padding: 6px; font-size: 12px; text-align: center; min-width: 0; box-shadow: 0 2px 8px var(--shadow);
   }
   .seat .ico { font-size: 30px; margin-bottom: 4px; }
-  .seat .nm { font-size: 12px; color: #eee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .seat .nm { font-size: 12px; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .seat.empty .ico { opacity: 0.2; }
-  .seat.empty .nm { color: #666; }
-  .seat.host { box-shadow: inset 0 0 0 2px #ffd479; }
+  .seat.empty .nm { color: var(--text-muted); }
+  .seat.host { box-shadow: inset 0 0 0 2px var(--highlight); }
 
   /* 游戏页 */
   #game { padding: 8px; max-width: 100%; }
   #game .top {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 12px; background: #262a38; border-radius: 10px;
-    font-size: 15px; margin-bottom: 8px; gap: 8px;
+    padding: 10px 12px; background: var(--panel-bg); border-radius: 10px;
+    font-size: 15px; margin-bottom: 8px; gap: 8px; box-shadow: 0 2px 8px var(--shadow);
   }
   #turnInfo { font-weight: bold; }
-  #phaseInfo { font-size: 17px; font-weight: bold; color: #ffd479; }
+  #phaseInfo { font-size: 17px; font-weight: bold; color: var(--highlight); }
   #game .top .info { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .players-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
   .pc {
-    background: #262a38; border-radius: 10px; padding: 6px 4px;
+    background: var(--panel-bg); border-radius: 10px; padding: 6px 4px;
     text-align: center; font-size: 11px; border: 2px solid transparent;
-    position: relative; min-width: 0;
+    position: relative; min-width: 0; box-shadow: 0 2px 8px var(--shadow);
   }
-  .pc.active { border-color: #ffd479; }
-  .pc.me { background: #2e3446; }
-  .pc.targetable { border-color: #ff8fb1; cursor: pointer; animation: pulse 1s infinite; }
+  .pc.active { border-color: var(--highlight); }
+  .pc.me { background: var(--panel-bg-hover); }
+  .pc.targetable { border-color: var(--c-pink); cursor: pointer; animation: pulse 1s infinite; }
   .pc .ico { font-size: 24px; }
   .pc .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pc .tags { font-size: 10px; color: #ff8fb1; line-height: 1.1; margin-top: 2px; }
-  @keyframes pulse { 50% { box-shadow: 0 0 12px #ff8fb1; } }
+  .pc .tags { font-size: 10px; color: var(--c-pink); line-height: 1.1; margin-top: 2px; }
+  @keyframes pulse { 50% { box-shadow: 0 0 12px var(--c-pink); } }
 
   .pub-stack {
     display: flex; gap: 4px; overflow-x: auto; padding: 6px 0;
     margin-bottom: 8px; justify-content: center;
   }
-  .pub-chip { background: #4a5270; color: #ffd479; padding: 4px 8px; border-radius: 6px; font-size: 11px; white-space: nowrap; }
+  .pub-chip { background: var(--btn-bg); color: var(--text-color); padding: 4px 8px; border-radius: 6px; font-size: 11px; white-space: nowrap; }
 
   .grid-wrap { display: flex; justify-content: center; margin-bottom: 8px; }
   #grid {
-    display: grid; gap: 6px; background: #262a38; padding: 8px; border-radius: 14px;
-    width: min(360px, 100%);
+    display: grid; gap: 6px; background: var(--panel-bg); padding: 8px; border-radius: 14px;
+    width: min(360px, 100%); box-shadow: 0 4px 12px var(--shadow);
   }
   .cell {
-    aspect-ratio: 1; border-radius: 8px; background: #1c1f2a;
+    aspect-ratio: 1; border-radius: 8px; background: var(--bg-color);
     display: flex; align-items: center; justify-content: center;
-    position: relative; font-size: 11px; color: #666;
+    position: relative; font-size: 11px; color: var(--text-muted);
+    border: 1px solid var(--border-color);
   }
-  .cell.c-pink  { background: #4a2438; box-shadow: inset 0 0 0 2px #ff8fb1; }
-  .cell.c-blue  { background: #1f3450; box-shadow: inset 0 0 0 2px #6cb6ff; }
-  .cell.c-green { background: #213a26; box-shadow: inset 0 0 0 2px #7ed957; }
-  .cell.c-brown { background: #3a2c20; box-shadow: inset 0 0 0 2px #b07d5a; }
-  .cell.targetable { cursor: pointer; outline: 2px dashed #ffd479; outline-offset: -4px; }
+  
+  /* 使用变量替换格子颜色 */
+  .cell.c-pink  { background: var(--cell-pink); border-color: var(--c-pink); }
+  .cell.c-blue  { background: var(--cell-blue); border-color: var(--c-blue); }
+  .cell.c-green { background: var(--cell-green); border-color: var(--c-green); }
+  .cell.c-brown { background: var(--cell-brown); border-color: var(--c-brown); }
+  
+  .cell.targetable { cursor: pointer; outline: 2px dashed var(--highlight); outline-offset: -4px; }
   .cell.targetable:active { transform: scale(0.95); }
   
   .card-in { 
     position: relative;
     width: 82%; height: 82%; border-radius: 6px;
     display: flex; align-items: center; justify-content: center;
-    font-weight: bold; font-size: 18px;
+    font-weight: bold; font-size: 18px; color: var(--c-text);
   }
-  .card-in.c-pink  { background: #ff8fb1; color: #1c1f2a; }
-  .card-in.c-blue  { background: #6cb6ff; color: #1c1f2a; }
-  .card-in.c-green { background: #7ed957; color: #1c1f2a; }
-  .card-in.c-brown { background: #b07d5a; color: #fff; }
+  
+  /* 使用变量替换卡牌颜色 */
+  .card-in.c-pink  { background: var(--c-pink); }
+  .card-in.c-blue  { background: var(--c-blue); }
+  .card-in.c-green { background: var(--c-green); }
+  .card-in.c-brown { background: var(--c-brown); }
 
   .actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
-  .actions button { padding: 10px 16px; border-radius: 10px; background: #3a4058; color: #eee; font-size: 13px; }
-  .actions button:active { background: #4a5270; }
+  .actions button { padding: 10px 16px; border-radius: 10px; background: var(--btn-bg); color: var(--btn-text); font-size: 13px; box-shadow: 0 2px 4px var(--shadow); }
+  .actions button:active { opacity: 0.8; }
 
   /* 内嵌弃牌面板 */
   #discardArea {
-    background: #4a1f3d; border: 2px solid #ff8fb1; border-radius: 12px;
+    background: var(--cell-pink); border: 2px solid var(--c-pink); border-radius: 12px;
     padding: 12px; margin-bottom: 8px; text-align: center;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 12px var(--shadow);
   }
-  #discardArea h3 { color: #ffd479; font-size: 16px; margin-bottom: 10px; }
+  #discardArea h3 { color: var(--text-color); font-size: 16px; margin-bottom: 10px; }
   #discardArea .opts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 
   .hand { display: flex; gap: 6px; overflow-x: auto; padding: 8px 4px; min-height: 88px; }
@@ -133,43 +208,47 @@
     flex-shrink: 0; width: 52px; height: 74px; border-radius: 8px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     font-size: 11px; font-weight: bold; padding: 4px; text-align: center;
-    border: 2px solid transparent; user-select: none;
+    border: 2px solid transparent; user-select: none; color: var(--c-text);
+    box-shadow: 0 2px 6px var(--shadow);
   }
-  .hcard.c-pink  { background: #ff8fb1; color: #1c1f2a; }
-  .hcard.c-blue  { background: #6cb6ff; color: #1c1f2a; }
-  .hcard.c-green { background: #7ed957; color: #1c1f2a; }
-  .hcard.c-brown { background: #b07d5a; color: #fff; }
-  .hcard.func { background: #4a5270; color: #ffd479; font-size: 10px; line-height: 1.15; }
-  .hcard.selected { border-color: #ffd479; transform: translateY(-4px); }
+  
+  /* 手牌颜色 */
+  .hcard.c-pink  { background: var(--c-pink); }
+  .hcard.c-blue  { background: var(--c-blue); }
+  .hcard.c-green { background: var(--c-green); }
+  .hcard.c-brown { background: var(--c-brown); }
+  
+  .hcard.func { background: var(--btn-bg); color: var(--btn-text); font-size: 10px; line-height: 1.15; }
+  .hcard.selected { border-color: var(--highlight); transform: translateY(-4px); }
   .hcard .big { font-size: 20px; }
-  .hcard .small { font-size: 9px; opacity: 0.8; margin-top: 2px; }
+  .hcard .small { font-size: 9px; opacity: 0.7; margin-top: 2px; }
 
   /* 日志与说明 */
   .log, .rules {
-    font-size: 11px; color: #888; background: #262a38; border-radius: 10px;
-    padding: 8px 10px; max-height: 150px; overflow-y: auto; margin-top: 8px;
+    font-size: 11px; color: var(--text-muted); background: var(--panel-bg); border-radius: 10px;
+    padding: 8px 10px; max-height: 150px; overflow-y: auto; margin-top: 8px; box-shadow: 0 2px 8px var(--shadow);
   }
-  .log div, .rule-list div { padding: 2px 0; line-height: 1.4; border-bottom: 1px solid #2e3446; }
-  .rule-list strong { color: #ffd479; }
+  .log div, .rule-list div { padding: 2px 0; line-height: 1.4; border-bottom: 1px solid var(--border-color); }
+  .rule-list strong { color: var(--text-color); }
 
   #vetoBar {
     position: fixed; left: 8px; right: 8px; bottom: 8px;
-    background: #4a1f3d; border: 2px solid #ff8fb1; border-radius: 14px;
-    padding: 10px 12px; display: flex; gap: 8px; align-items: center; z-index: 100;
+    background: var(--panel-bg); border: 2px solid var(--c-pink); border-radius: 14px;
+    padding: 10px 12px; display: flex; gap: 8px; align-items: center; z-index: 100; box-shadow: 0 4px 12px var(--shadow);
   }
-  #vetoBar .chain { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #vetoBar button { padding: 8px 12px; border-radius: 8px; background: #ff8fb1; color: #1c1f2a; font-weight: bold; font-size: 13px; }
-  #vetoBar button.ghost { background: #3a4058; color: #eee; }
+  #vetoBar .chain { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-color); }
+  #vetoBar button { padding: 8px 12px; border-radius: 8px; background: var(--c-pink); color: var(--c-text); font-weight: bold; font-size: 13px; }
+  #vetoBar button.ghost { background: var(--btn-bg); color: var(--btn-text); }
 
   /* 结算弹窗 */
   #modal {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
     display: flex; align-items: center; justify-content: center;
     z-index: 99999;
   }
-  #modal .box { background: #262a38; border-radius: 16px; padding: 20px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
-  #modal h2 { font-size: 18px; margin-bottom: 12px; text-align: center; color: #ffd479; }
-  #modal .btn-close { display: block; margin: 16px auto 0; padding: 10px 24px; background: #ff8fb1; color: #1c1f2a; border-radius: 10px; font-weight: bold; }
+  #modal .box { background: var(--panel-bg); border-radius: 16px; padding: 20px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 4px 20px var(--shadow); color: var(--text-color); }
+  #modal h2 { font-size: 18px; margin-bottom: 12px; text-align: center; color: var(--highlight); }
+  #modal .btn-close { display: block; margin: 16px auto 0; padding: 10px 24px; background: var(--c-pink); color: var(--c-text); border-radius: 10px; font-weight: bold; }
 
   #toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -181,6 +260,9 @@
 </style>
 </head>
 <body>
+
+<!-- 日夜切换按钮 -->
+<button id="themeBtn" onclick="toggleTheme()">☀️</button>
 
 <div id="welcome" class="page">
   <div class="card">
@@ -204,19 +286,19 @@
 
 <div id="lobby" class="page hidden">
   <div class="room-header">
-    <p style="color:#888;font-size:13px">房间号</p>
+    <p style="color:var(--text-muted);font-size:13px">房间号</p>
     <p class="room-code" id="roomCode">—</p>
-    <p style="color:#888;font-size:12px;margin-top:8px" id="lobbyHint">等待玩家加入…</p>
+    <p style="color:var(--text-muted);font-size:12px;margin-top:8px" id="lobbyHint">等待玩家加入…</p>
   </div>
   <div class="seats" id="seats"></div>
   <button id="startBtn" class="primary-btn hidden">开始游戏</button>
-  <p style="text-align:center;color:#666;font-size:12px;margin-top:12px">将房间号发给朋友，最多4人</p>
+  <p style="text-align:center;color:var(--text-muted);font-size:12px;margin-top:12px">将房间号发给朋友，最多4人</p>
 </div>
 
 <div id="game" class="page hidden">
   <div class="top">
     <span class="info" id="turnInfo"></span>
-    <span id="phaseInfo" style="color:#ffd479"></span>
+    <span id="phaseInfo"></span>
   </div>
   <div class="players-row" id="players"></div>
   <div class="pub-stack" id="pubStack"></div>
@@ -232,12 +314,12 @@
   <div class="hand" id="hand"></div>
   
   <details class="log" open>
-    <summary style="cursor:pointer;color:#aaa;font-size:11px">操作日志</summary>
+    <summary style="cursor:pointer;color:var(--text-muted);font-size:11px">操作日志</summary>
     <div id="log"></div>
   </details>
 
   <details class="rules">
-    <summary style="cursor:pointer;color:#aaa;font-size:11px">📖 功能牌说明</summary>
+    <summary style="cursor:pointer;color:var(--text-muted);font-size:11px">📖 功能牌说明</summary>
     <div class="rule-list">
       <div><strong>变色喵</strong>：指定某一格子随机变色</div>
       <div><strong>变小喵</strong>：指定某一格子中数字牌上的数字变为1</div>
@@ -261,6 +343,21 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
+/* ===== 主题切换逻辑 ===== */
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  const isLight = document.body.classList.contains('light');
+  localStorage.setItem('theme', isLight ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = isLight ? '🌙' : '☀️';
+}
+// 初始化主题
+if (localStorage.getItem('theme') === 'light') {
+  document.body.classList.add('light');
+  document.getElementById('themeBtn').textContent = '🌙';
+} else {
+  document.getElementById('themeBtn').textContent = '☀️';
+}
+
 const ICONS = ['🐱','🐶','🐰','🐻','🦊','🐼','🐯','🦁'];
 const FUNC_NAME = {
   colorChange:'变色喵', shrink:'变小喵', skip:'跳过喵', freeze:'冰冻喵',
@@ -441,7 +538,7 @@ function renderPlayers() {
     d.innerHTML = `
       <div class="ico">${p.icon}</div>
       <div class="nm">${p.name}${p.id===myId?'':' '}</div>
-      <div style="color:#ffd479; font-weight:bold; font-size:12px; margin:2px 0;">${p.score}分 - 手牌${p.handCount}</div>
+      <div style="color:var(--highlight); font-weight:bold; font-size:12px; margin:2px 0;">${p.score}分 - 手牌${p.handCount}</div>
       <div class="tags">${tags}</div>`;
 
     if (targets && targets.type === 'players' && targets.players.includes(p.id)) {
@@ -454,7 +551,7 @@ function renderPlayers() {
 function renderPubStack() {
   const box = $('#pubStack');
   if (!st.publicFuncStack.length) {
-    box.innerHTML = '<span style="color:#555;font-size:11px">最近功能牌：无</span>';
+    box.innerHTML = '<span style="color:var(--text-muted);font-size:11px">最近功能牌：无</span>';
     return;
   }
   box.innerHTML = st.publicFuncStack.map(e => {
@@ -476,10 +573,11 @@ function renderGrid() {
     
     if (cell.card) {
       const owner = st.players.find(p => p.id === cell.card.playedBy);
+      // 如果颜色匹配（或属于无颜色格子），高亮数字
       const isMatch = cell.color === null || cell.card.color === cell.color;
       const numStyle = isMatch 
-        ? 'font-size: 22px; font-weight: bold; color: #ffd479; text-shadow: 0 0 8px rgba(255, 212, 121, 0.8);' 
-        : 'font-size: 22px; font-weight: bold; opacity: 0.7;';
+        ? 'font-size: 22px; font-weight: bold; color: var(--highlight); text-shadow: 0 0 8px var(--highlight);' 
+        : 'font-size: 22px; font-weight: bold; opacity: 0.6;';
         
       d.innerHTML = `<div class="card-in c-${cell.card.color}" style="position: relative;">
         <span style="${numStyle}">${cell.card.number}</span>
@@ -487,7 +585,7 @@ function renderGrid() {
         ${cell.card.originalNumber !== cell.card.number
           ? `<span style="position:absolute; top:2px; left:4px; font-size:10px; opacity:0.6; text-decoration:line-through;">${cell.card.originalNumber}</span>` : ''}
           
-        ${owner ? `<span style="position:absolute; bottom:2px; right:2px; font-size:9px; background:rgba(0,0,0,0.6); color:#fff; padding:1px 3px; border-radius:4px; line-height:1.2; z-index:20;">${owner.name.slice(0,2)}</span>` : ''}
+        ${owner ? `<span style="position:absolute; bottom:2px; right:2px; font-size:9px; background:rgba(0,0,0,0.5); color:#fff; padding:1px 3px; border-radius:4px; line-height:1.2; z-index:20;">${owner.name.slice(0,2)}</span>` : ''}
       </div>`;
     }
     
@@ -625,7 +723,7 @@ function renderDiscardArea() {
     const d = document.createElement('div');
     d.className = 'hcard';
     d.style.cursor = 'pointer';
-    d.style.border = '2px solid #ffd479';
+    d.style.border = '2px solid var(--highlight)';
     
     if (c.type === 'number') {
       d.classList.add('c-' + c.color);
@@ -651,24 +749,32 @@ function renderGameOver() {
   modal.dataset.mode = 'final';
   modal.classList.remove('hidden');
   
-  // 生成迷你棋盘
+  // 生成迷你复盘棋盘
   let gridHtml = `<div style="display: grid; grid-template-columns: repeat(${st.cols}, 1fr); gap: 4px; margin: 12px auto; width: 100%; max-width: 280px;">`;
   st.grid.forEach(cell => {
     const isMatch = cell.color === null || (cell.card && cell.card.color === cell.color);
+    const owner = cell.card ? st.players.find(p => p.id === cell.card.playedBy) : null;
+    
     let inner = '';
     if (cell.card) {
-      inner = `<div style="width:100%; height:100%; border-radius:4px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:14px; background: var(--c); color: ${isMatch ? '#ffd479' : '#888'}; box-shadow: ${isMatch ? 'inset 0 0 6px #ffd479' : 'none'};">
-        ${cell.card.number}
-      </div>`;
+      // 迷你卡片，带玩家名字标签
+      inner = `
+        <div class="card-in c-${cell.card.color}" style="width: 100%; height: 100%; position: relative; border-radius: 4px;">
+          <span style="font-size: 14px; color: ${isMatch ? 'var(--highlight)' : 'var(--text-muted)'}; text-shadow: ${isMatch ? '0 0 4px var(--highlight)' : 'none'};">
+            ${cell.card.number}
+          </span>
+          ${owner ? `<span style="position:absolute; bottom:1px; right:1px; font-size:8px; background:rgba(0,0,0,0.5); color:#fff; padding:0 2px; border-radius:2px; line-height:1.2;">${owner.name.slice(0,2)}</span>` : ''}
+        </div>`;
     }
     
-    let bgColor = '#1c1f2a';
+    let bgStyle = '';
     if (cell.color) {
-      const colors = { pink: '#4a2438', blue: '#1f3450', green: '#213a26', brown: '#3a2c20' };
-      bgColor = colors[cell.color];
+      bgStyle = `background: var(--cell-${cell.color}); border: 1px solid var(--c-${cell.color});`;
+    } else {
+      bgStyle = `background: var(--bg-color); border: 1px solid var(--border-color);`;
     }
     
-    gridHtml += `<div style="aspect-ratio:1; border-radius:4px; background:${bgColor}; border: 1px solid #333; display:flex; align-items:center; justify-content:center;">${inner}</div>`;
+    gridHtml += `<div style="aspect-ratio:1; border-radius:4px; display:flex; align-items:center; justify-content:center; padding: 2px; ${bgStyle}">${inner}</div>`;
   });
   gridHtml += '</div>';
 
@@ -680,30 +786,20 @@ function renderGameOver() {
   modal.innerHTML = `<div class="box">
     <h2>🏁 游戏结束</h2>
     
-    <!-- 迷你棋盘展示 -->
-    <div style="background: #1c1f2a; padding: 10px; border-radius: 10px; margin-bottom: 16px;">
-      <div style="text-align: center; color: #888; font-size: 12px; margin-bottom: 8px;">最终棋盘</div>
+    <div style="background: var(--bg-color); padding: 10px; border-radius: 10px; margin-bottom: 16px; border: 1px solid var(--border-color);">
+      <div style="text-align: center; color: var(--text-muted); font-size: 12px; margin-bottom: 8px;">最终棋盘复盘</div>
       ${gridHtml}
-      <div style="text-align: center; color: #666; font-size: 10px; margin-top: 6px;">金色数字代表计分，暗色代表未计分</div>
+      <div style="text-align: center; color: var(--text-muted); font-size: 10px; margin-top: 6px;">高亮数字代表得分，暗色代表未得分</div>
     </div>
 
-    ${sorted.map(s => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2e3446">
+    ${sorted.map(s => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color)">
       <span>${s.icon} ${s.name}${winners.length>1?'':(s.score===top?' 👑':'')}</span>
-      <strong style="color:#ffd479">${s.score} 分</strong>
+      <strong style="color:var(--highlight)">${s.score} 分</strong>
     </div>`).join('')}
     
-    ${winners.length > 1 ? '<p style="text-align:center;color:#ffd479;margin-top:10px">平局！</p>' : ''}
+    ${winners.length > 1 ? '<p style="text-align:center;color:var(--highlight);margin-top:10px">平局！</p>' : ''}
     <button class="btn-close" onclick="location.reload()">返回首页</button>
   </div>`;
-  
-  // 给迷你卡牌设置颜色变量
-  const cards = modal.querySelectorAll('.box [style*="--c"]');
-  st.grid.forEach((cell, i) => {
-    if (cell.card && cards[i]) {
-      const colors = { pink: '#ff8fb1', blue: '#6cb6ff', green: '#7ed957', brown: '#b07d5a' };
-      cards[i].style.setProperty('--c', colors[cell.card.color]);
-    }
-  });
 }
 </script>
 </body>
