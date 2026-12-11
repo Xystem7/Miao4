@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>🐱 喵喵牌 v9</title>
+<title>🐱 喵喵牌 v10</title>
 <style>
   /* ===== 全局 CSS 变量 (默认夜间模式) ===== */
   :root {
@@ -39,17 +39,16 @@
 
   /* ===== 日间模式变量 ===== */
   body.light {
-    --bg-color: #f2ebd9; /* 米色背景 */
-    --panel-bg: #fcf8ee; /* 浅米色面板 */
-    --panel-bg-hover: #f0e8d5;
+    --bg-color: #fdfbf7; /* 更浅的米色背景 */
+    --panel-bg: #ffffff; 
+    --panel-bg-hover: #f5f2eb;
     --text-color: #333;
     --text-muted: #777;
-    --border-color: #e5dac1;
+    --border-color: #e8e2d5;
     
-    --btn-bg: #e5dac1;
+    --btn-bg: #f0ece1;
     --btn-text: #333;
     
-    /* 柔和的卡牌颜色 (日间模式下需要稍微降低亮度或保持不变) */
     --c-pink: #f4a7b9;
     --c-blue: #92c1e9;
     --c-green: #a8d8b9;
@@ -62,8 +61,8 @@
     --cell-green: #e2f1e7;
     --cell-brown: #f0e6de;
     
-    --highlight: #c98b2b; /* 日间模式高亮改为暗金色 */
-    --shadow: rgba(0,0,0,0.1);
+    --highlight: #c98b2b; 
+    --shadow: rgba(0,0,0,0.05);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -168,7 +167,6 @@
     border: 1px solid var(--border-color);
   }
   
-  /* 使用变量替换格子颜色 */
   .cell.c-pink  { background: var(--cell-pink); border-color: var(--c-pink); }
   .cell.c-blue  { background: var(--cell-blue); border-color: var(--c-blue); }
   .cell.c-green { background: var(--cell-green); border-color: var(--c-green); }
@@ -184,7 +182,6 @@
     font-weight: bold; font-size: 18px; color: var(--c-text);
   }
   
-  /* 使用变量替换卡牌颜色 */
   .card-in.c-pink  { background: var(--c-pink); }
   .card-in.c-blue  { background: var(--c-blue); }
   .card-in.c-green { background: var(--c-green); }
@@ -212,7 +209,6 @@
     box-shadow: 0 2px 6px var(--shadow);
   }
   
-  /* 手牌颜色 */
   .hcard.c-pink  { background: var(--c-pink); }
   .hcard.c-blue  { background: var(--c-blue); }
   .hcard.c-green { background: var(--c-green); }
@@ -240,15 +236,21 @@
   #vetoBar button { padding: 8px 12px; border-radius: 8px; background: var(--c-pink); color: var(--c-text); font-weight: bold; font-size: 13px; }
   #vetoBar button.ghost { background: var(--btn-bg); color: var(--btn-text); }
 
-  /* 结算弹窗 */
-  #modal {
+  /* 通用弹窗 / 结算弹窗 */
+  #modal, #confirmModal {
     position: fixed; inset: 0; background: rgba(0,0,0,0.6);
     display: flex; align-items: center; justify-content: center;
     z-index: 99999;
   }
-  #modal .box { background: var(--panel-bg); border-radius: 16px; padding: 20px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 4px 20px var(--shadow); color: var(--text-color); }
+  #modal .box, #confirmModal .box { 
+    background: var(--panel-bg); border-radius: 16px; padding: 20px; width: 90%; 
+    box-shadow: 0 4px 20px var(--shadow); color: var(--text-color); 
+  }
+  #modal .box { max-width: 500px; max-height: 90vh; overflow-y: auto; }
+  #confirmModal .box { max-width: 300px; text-align: center; }
   #modal h2 { font-size: 18px; margin-bottom: 12px; text-align: center; color: var(--highlight); }
-  #modal .btn-close { display: block; margin: 16px auto 0; padding: 10px 24px; background: var(--c-pink); color: var(--c-text); border-radius: 10px; font-weight: bold; }
+  
+  .btn-close { display: block; margin: 16px auto 0; padding: 10px 24px; background: var(--c-pink); color: var(--c-text); border-radius: 10px; font-weight: bold; }
 
   #toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -339,6 +341,18 @@
 
 <div id="vetoBar" class="hidden"></div>
 <div id="modal" class="hidden"></div>
+
+<!-- 新增：确认操作弹窗 -->
+<div id="confirmModal" class="hidden">
+  <div class="box">
+    <p id="confirmMsg" style="margin-bottom: 20px; font-size: 15px; color: var(--text-color);"></p>
+    <div style="display: flex; gap: 10px;">
+      <button style="flex: 1; padding: 10px; border-radius: 8px; background: var(--btn-bg); color: var(--btn-text);" onclick="closeConfirm()">取消</button>
+      <button id="confirmBtn" style="flex: 1; padding: 10px; border-radius: 8px; background: var(--c-pink); color: var(--c-text); font-weight: bold;">确认</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -350,12 +364,27 @@ function toggleTheme() {
   localStorage.setItem('theme', isLight ? 'light' : 'dark');
   document.getElementById('themeBtn').textContent = isLight ? '🌙' : '☀️';
 }
-// 初始化主题
 if (localStorage.getItem('theme') === 'light') {
   document.body.classList.add('light');
   document.getElementById('themeBtn').textContent = '🌙';
 } else {
   document.getElementById('themeBtn').textContent = '☀️';
+}
+
+/* ===== 确认弹窗逻辑 ===== */
+let confirmCallback = null;
+function showConfirm(msg, callback) {
+  document.getElementById('confirmMsg').textContent = msg;
+  document.getElementById('confirmModal').classList.remove('hidden');
+  confirmCallback = callback;
+  document.getElementById('confirmBtn').onclick = () => {
+    if (confirmCallback) confirmCallback();
+    closeConfirm();
+  };
+}
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.add('hidden');
+  confirmCallback = null;
 }
 
 const ICONS = ['🐱','🐶','🐰','🐻','🦊','🐼','🐯','🦁'];
@@ -501,7 +530,17 @@ function getLegalTargets() {
     const tt = FUNC_TARGET[card.funcType];
     if (tt === 'cell') {
       const cells = st.grid.filter(c => {
-        if (card.funcType === 'shrink' || card.funcType === 'demolish') return !!c.card;
+        if (card.funcType === 'shrink' || card.funcType === 'demolish') {
+          if (!c.card) return false;
+          // 【新增】如果是变小喵，不能选择己方已放置的牌
+          if (card.funcType === 'shrink' && c.card.playedBy === myId) return false;
+          return true;
+        }
+        if (card.funcType === 'colorChange') {
+          // 【新增】如果是变色喵，如果有牌，不能是自己的牌
+          if (c.card && c.card.playedBy === myId) return false;
+          return true;
+        }
         return true;
       }).map(c => c.index);
       return { type: 'cells', cells };
@@ -573,7 +612,6 @@ function renderGrid() {
     
     if (cell.card) {
       const owner = st.players.find(p => p.id === cell.card.playedBy);
-      // 如果颜色匹配（或属于无颜色格子），高亮数字
       const isMatch = cell.color === null || cell.card.color === cell.color;
       const numStyle = isMatch 
         ? 'font-size: 22px; font-weight: bold; color: var(--highlight); text-shadow: 0 0 8px var(--highlight);' 
@@ -615,8 +653,13 @@ function renderHand() {
       if (st.pending) return;
       selectedCardId = selectedCardId === c.id ? null : c.id;
       const tt = c.type === 'func' ? FUNC_TARGET[c.funcType] : null;
+      
+      // 【新增】无目标功能牌的确认
       if (tt === 'none' && isMyTurn() && st.phase === 'func') {
-        sendFuncAction({});
+        showConfirm(`确认打出【${FUNC_NAME[c.funcType]}】吗？`, () => {
+          socket.emit('action', { type: 'playFunc', cardId: c.id });
+        });
+        selectedCardId = null;
       } else {
         renderGame();
       }
@@ -651,11 +694,16 @@ function sendCellAction(cellIndex) {
   const me = st.players.find(p => p.id === myId);
   const card = me.hand.find(c => c.id === selectedCardId);
   if (!card) return;
-  if (card.type === 'number')
+
+  if (card.type === 'number') {
     socket.emit('action', { type: 'playNumber', cardId: card.id, cellIndex });
-  else if (card.type === 'func')
-    socket.emit('action', { type: 'playFunc', cardId: card.id, target: { cellIndex } });
-  selectedCardId = null;
+    selectedCardId = null;
+  } else if (card.type === 'func') {
+    // 【新增】指向性功能牌的确认
+    showConfirm(`确认对目标使用【${FUNC_NAME[card.funcType]}】吗？`, () => {
+      socket.emit('action', { type: 'playFunc', cardId: card.id, target: { cellIndex } });
+    });
+  }
 }
 
 function sendFuncAction(target) {
@@ -666,8 +714,11 @@ function sendFuncAction(target) {
   const tt = FUNC_TARGET[card.funcType];
   const payload = { type: 'playFunc', cardId: card.id };
   if (tt !== 'none') payload.target = target;
-  socket.emit('action', payload);
-  selectedCardId = null;
+
+  // 【新增】指向玩家的功能牌确认
+  showConfirm(`确认对目标玩家使用【${FUNC_NAME[card.funcType]}】吗？`, () => {
+    socket.emit('action', payload);
+  });
 }
 
 function renderVetoBar() {
@@ -749,7 +800,6 @@ function renderGameOver() {
   modal.dataset.mode = 'final';
   modal.classList.remove('hidden');
   
-  // 生成迷你复盘棋盘
   let gridHtml = `<div style="display: grid; grid-template-columns: repeat(${st.cols}, 1fr); gap: 4px; margin: 12px auto; width: 100%; max-width: 280px;">`;
   st.grid.forEach(cell => {
     const isMatch = cell.color === null || (cell.card && cell.card.color === cell.color);
@@ -757,7 +807,6 @@ function renderGameOver() {
     
     let inner = '';
     if (cell.card) {
-      // 迷你卡片，带玩家名字标签
       inner = `
         <div class="card-in c-${cell.card.color}" style="width: 100%; height: 100%; position: relative; border-radius: 4px;">
           <span style="font-size: 14px; color: ${isMatch ? 'var(--highlight)' : 'var(--text-muted)'}; text-shadow: ${isMatch ? '0 0 4px var(--highlight)' : 'none'};">

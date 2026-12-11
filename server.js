@@ -185,13 +185,10 @@ class GameEngine {
       
       let points = 0;
       if (cell.color === null) {
-        // 无颜色格子：按原本数字计分
         points = cell.card.number;
       } else if (cell.card.color === cell.color) {
-        // 有色格子匹配：双倍计分
         points = cell.card.number * 2;
-      } // 有色格子不匹配：得 0 分
-
+      }
       scores[cell.card.playedBy] = (scores[cell.card.playedBy] || 0) + points;
     }
     return scores;
@@ -277,6 +274,11 @@ class GameEngine {
       if (!cell) throw new Error('目标格子不存在');
       if ((funcType === 'shrink' || funcType === 'demolish') && !cell.card)
         throw new Error('该格子没有数字牌');
+      
+      // 【新增】变色喵和变小喵，不能对己方已放置的卡牌使用
+      if ((funcType === 'colorChange' || funcType === 'shrink') && cell.card && cell.card.playedBy === playerId) {
+        throw new Error('不能对自己拥有的格子使用该功能牌');
+      }
     }
     if (t === 'player') {
       const tp = this._getPlayer(target.playerId);
